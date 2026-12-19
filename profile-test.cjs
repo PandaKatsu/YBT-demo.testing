@@ -124,6 +124,8 @@ try{
   const data=await response.json()
   await route.fulfill({response,json:{...data,context:'Shared passage',kind:'multi',rows:[],previous:[],options:['A','B','C','D','E','F']}})
  },{times:1})
+ assert.equal(await p.getAttribute('#reviewArea summary','lang'),'ru')
+ assert.equal(await p.getAttribute('#originalChoice > span','lang'),'ru')
  await p.click('#reviewArea summary')
  await p.click('#nextErr')
  await p.waitForSelector('#retryLimit')

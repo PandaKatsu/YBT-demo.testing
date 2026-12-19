@@ -426,17 +426,18 @@ function bindReview(run){
    const q=await api('review',payload)
    if(token!==revision)return
    const label=k=>safe(q.options[k]??'—')
-   const blank=t('Нет ответа','Жауап жоқ')
+   const contentLang=questionLanguage(subject,run.lang)
+   const blank=`<span lang="${run.lang}">${t('Нет ответа','Жауап жоқ')}</span>`
    const original=q.kind==='match'
     ?q.rows.map((row,j)=>safe(row)+' → '+(q.previous[j]>=0?label(q.previous[j]):blank)).join('<br>')
     :q.previous.map(label).join(' / ')||blank
    area.innerHTML=`<nav><button id="prevErr" ${pos?'':'disabled'} aria-label="${t('Назад','Артқа')}">←</button><b>${pos+1} / ${list.length}</b><button id="nextErr" ${pos+1<list.length?'':'disabled'} aria-label="${t('Дальше','Келесі')}">→</button></nav>
    ${jump}
    <small>${reviewLabel(list[pos])} · ${q.earned}/${q.max}</small>
-   <div lang="${questionLanguage(subject,run.lang)}">${q.context?`<details><summary>${t('Текст задания','Тапсырма мәтіні')}</summary><p>${safe(q.context)}</p></details>`:''}
+   <div lang="${contentLang}">${q.context?`<details><summary lang="${run.lang}">${t('Текст задания','Тапсырма мәтіні')}</summary><p>${safe(q.context)}</p></details>`:''}
    <h4 tabindex="-1">${safe(q.text)}</h4>
-   <p id="originalChoice" lang="${run.lang}">${t('В тесте выбрано','Сынақтағы жауабың')} · ${original}</p>
-   ${(q.rows?.length?q.rows:['']).map((row,j)=>`<fieldset><legend>${safe(row)||t('Попробуй снова','Қайта орында')}</legend>${q.options.map((o,k)=>`<label><input type="${q.kind==='multi'?'checkbox':'radio'}" name="retry${j}" value="${k}"> ${label(k)}</label>`).join('')}</fieldset>`).join('')}</div>
+   <p id="originalChoice" lang="${run.lang}">${t('В тесте выбрано','Сынақтағы жауабың')} · <span lang="${contentLang}">${original}</span></p>
+   ${(q.rows?.length?q.rows:['']).map((row,j)=>`<fieldset><legend lang="${row?contentLang:run.lang}">${safe(row)||t('Попробуй снова','Қайта орында')}</legend>${q.options.map((o,k)=>`<label><input type="${q.kind==='multi'?'checkbox':'radio'}" name="retry${j}" value="${k}"> ${label(k)}</label>`).join('')}</fieldset>`).join('')}</div>
 
    <button id="retryCheck">${t('Проверить ещё раз','Қайта тексеру')}</button>
    ${q.ai?`<button id="askHint">✦ ${t('Подсказка ИИ','ЖИ кеңесі')}</button><button id="askWhy">${t('Объяснить с ИИ','ЖИ түсіндірмесі')}</button>`:''}
