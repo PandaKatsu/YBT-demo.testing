@@ -91,6 +91,8 @@ try{
  assert.equal(await p.evaluate(()=>document.activeElement.id),'resultScore')
  assert.match(await p.innerText('#studyPlan'),/0%/)
  await p.click("#openReview")
+ await p.waitForSelector("#reviewArea h4")
+ assert.equal(await p.locator("#reviewArea h4").evaluate(e=>getComputedStyle(e).whiteSpace),"pre-wrap")
  await p.click("#retryCheck")
  assert(await p.evaluate(()=>document.activeElement===document.querySelector('#reviewArea input')))
  assert.match(await p.innerText('#feedback'),/Выбери/)
