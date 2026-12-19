@@ -1,0 +1,10 @@
+*.sqlite*
+*.db*
+.env*
+node_modules/
+trial/
+books/
+private/
+*.pdf
+*.zip
+*.log
