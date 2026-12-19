@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {randomBytes,scrypt,timingSafeEqual,createHash} from 'node:crypto'
 import {promisify} from 'node:util'
 import {points} from './scoring.mjs'
-import {paper,full,inventory,demo,sprint} from './library.mjs'
+import {latest,paper,full,inventory,demo,sprint} from './library.mjs'
 process.umask(0o077)
 const db=new DatabaseSync(process.env.PROFILE_DB||'../profiles.sqlite')
 db.exec(`
@@ -14,6 +14,9 @@ CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,login TEXT,until INTEGER
 CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY,login TEXT,variant INTEGER,lang TEXT,profile INTEGER,deadline INTEGER,answers TEXT,score INTEGER);
 CREATE UNIQUE INDEX IF NOT EXISTS ongoing ON runs(login,variant,lang,profile) WHERE score IS NULL;
 `)
+if(!db.prepare('PRAGMA table_info(runs)').all().some(c=>c.name==='edition')){
+ db.exec('ALTER TABLE runs ADD COLUMN edition INTEGER NOT NULL DEFAULT 0')
+}
 const one=(sql,...p)=>db.prepare(sql).get(...p), run=(sql,...p)=>db.prepare(sql).run(...p)
 const token=()=>randomBytes(32).toString('hex'),hash=x=>createHash('sha256').update(x).digest('hex')
 const derive=(pw,salt)=>promisify(scrypt)(pw,salt,64,{N:65536,r:8,p:1,maxmem:96*1024*1024})
@@ -60,7 +63,7 @@ async function api(req,res,act,b){
   return {}
  }
  function result(r,finish=false){
-  const qs=paper(r.variant,r.lang,r.profile),answers=JSON.parse(r.answers)
+  const qs=paper(r.variant,r.lang,r.profile,r.edition),answers=JSON.parse(r.answers)
   if(!finish&&now<r.deadline&&r.score===null)return {id:r.id,now,end:r.deadline,lang:r.lang,answers,items:qs.map(({text,options,kind,context,rows,subject})=>({text,options,kind,context,rows,subject}))}
   const sections=[]
   qs.forEach((q,i)=>{
@@ -82,13 +85,13 @@ async function api(req,res,act,b){
   const set=inventory(u.profile,u.lang)
   need((full(v)?set.tests:sprint(v)?set.short:set.training).includes(v),'Вариант ещё не готов',409)
   const params=[user,v,u.lang,u.profile]
-  run("INSERT OR IGNORE INTO runs(login,variant,lang,profile,deadline,answers) VALUES(?,?,?,?,?,'{}')",...params,now+(full(v)?240:sprint(v)?10:20)*60000)
+  run("INSERT OR IGNORE INTO runs(login,variant,lang,profile,deadline,answers,edition) VALUES(?,?,?,?,?,'{}',?)",...params,now+(full(v)?240:sprint(v)?10:20)*60000,latest)
   return result(one('SELECT * FROM runs WHERE login=? AND variant=? AND lang=? AND profile=? AND score IS NULL',...params))
  }
  if(['review','retry','mentor'].includes(act)){
   const r=one('SELECT * FROM runs WHERE id=? AND login=? AND score IS NOT NULL',b.id,user)
   need(r,'Нет завершённой попытки',404)
-  const q=paper(r.variant,r.lang,r.profile)[b.i]
+  const q=paper(r.variant,r.lang,r.profile,r.edition)[b.i]
   need(Number.isInteger(b.i)&&q)
   const previous=JSON.parse(r.answers)[b.i]||[]
   const max=q.kind==='single'?1:2
@@ -101,7 +104,7 @@ async function api(req,res,act,b){
   const a=useOriginal?previous.filter(i=>i>=0):b.choice
   need(useOriginal||Array.isArray(a)&&a.every(k=>Number.isInteger(k)&&k>=0&&k<q.options.length)&&
     (q.kind==='match'?a.length===2:a.length>=1&&a.length<=(q.kind==='multi'?3:1)&&new Set(a).size===a.length))
-  if(act==='retry')return {earned:points(q,a),max,explanation:q.explanation||''}
+  if(act==='retry')return {earned:points(q,a),max,explanation:q.explanation||q.why||''}
   const k='mentor:'+user
   limits.set(k,(limits.get(k)||0)+1)
   need(limits.get(k)<=6,'Попробуйте через минуту',429)
@@ -113,7 +116,7 @@ async function api(req,res,act,b){
  const r=one('SELECT * FROM runs WHERE id=? AND login=?',b.id,user)
  need(r,'Тест не найден',404)
  if(r.score===null&&now<r.deadline&&act!=='open'){
-  const qs=paper(r.variant,r.lang,r.profile)
+  const qs=paper(r.variant,r.lang,r.profile,r.edition)
   for(const [i,v] of Object.entries(b.answers)){
    const q=qs[i]
    need(/^\d{1,3}$/.test(i)&&q&&Array.isArray(v)&&v.length<=({single:1,multi:3,match:2})[q.kind]&&v.every(x=>Number.isInteger(x)&&x>=(q.kind==='match'?-1:0)&&x<q.options.length))

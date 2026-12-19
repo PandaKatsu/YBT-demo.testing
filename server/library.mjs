@@ -9,7 +9,15 @@ export function path(v,l,p){
  return v===0&&p===0&&l==='ru'?'../trial/v1.json':'../trial/full/'+p+'/'+l+'/'+number(v)+'.json'
 }
 export const sprint=v=>Number.isInteger(v)&&v>=41&&v<=50
-export function paper(v,l,p){
+// Edition zero always reads the original files. Keep released patches immutable.
+const releases=[null]
+while(existsSync('../trial/editions/'+releases.length+'.json')){
+ const patch=read('../trial/editions/'+releases.length+'.json')
+ releases.push({...releases.at(-1),...patch})
+}
+export const latest=releases.length-1
+export function paper(v,l,p,edition=latest){
+ if(!Number.isInteger(edition)||edition<0||edition>latest)throw Error('Missing exam edition')
  if(sprint(v)){
   const i=v-41
   const pool=read('../trial/drafts/sprint-'+l+'.json')
@@ -17,7 +25,22 @@ export function paper(v,l,p){
   return [...[0,3,6].map(j=>base[(i+j)%10]),...profiles[p].map(subject=>pool[subject][i])]
  }
  const qs=read(path(v,l,p))
- if(full(v))validate(qs,p)
+ if(full(v)){
+  if(edition){
+   const counts=new Map()
+   for(const q of qs){
+    const s=q.subject,i=(counts.get(s)||0)+1
+    counts.set(s,i)
+    const change=releases[edition][[l,number(v),s,i].join('/')]
+    if(change){
+     delete q.why
+     delete q.explanation
+     Object.assign(q,change)
+    }
+   }
+  }
+  validate(qs,p)
+ }
  else if(qs.length!==10)throw Error('Incomplete practice')
  if(!qs.every(q=>(q.lang??'ru')===l))throw Error('Incorrect language')
  return qs
