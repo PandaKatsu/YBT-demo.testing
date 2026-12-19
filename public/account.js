@@ -436,9 +436,24 @@ function bindReview(run){
     area.querySelector('fieldset').before(note,actions,feedback)
     feedback.lang=run.lang
    }
+   const updateLimit=()=>{
+    if(q.kind!=='multi')return
+    const count=area.querySelectorAll('input:checked').length
+    area.querySelectorAll('input').forEach(input=>input.disabled=!input.checked&&count>=3)
+    el('retryLimit').textContent=t('Выбрано','Таңдалды')+' '+count+' / 3'
+   }
+   if(q.kind==='multi'){
+    const limit=document.createElement('small')
+    limit.id='retryLimit'
+    limit.lang=run.lang
+    limit.setAttribute('role','status')
+    area.querySelector('legend').append(' ',limit)
+    updateLimit()
+   }
    // A result belongs only to the selection that was checked.
    area.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
     feedback.textContent=''
+    updateLimit()
    }))
    const ask=async mode=>{
     if(mode)area.querySelector('.mentorActions').after(feedback)
@@ -462,7 +477,7 @@ function bindReview(run){
      feedback.textContent=mode?t('ИИ может ошибаться. ','ЖИ қателесуі мүмкін. ')+r.message:
        (r.earned===r.max?t('Верно!','Дұрыс!'):t('Попробуй ещё раз','Қайта байқап көр'))+' · '+r.earned+'/'+r.max+' '+r.explanation
     }catch(e){feedback.textContent=e.message}
-    finally{controls.forEach(c=>c.disabled=false)}
+    finally{controls.forEach(c=>c.disabled=false);updateLimit()}
    }
    el('retryCheck').onclick=()=>ask('')
    if(q.ai){el('askHint').onclick=()=>ask('hint');el('askWhy').onclick=()=>ask('why')}
