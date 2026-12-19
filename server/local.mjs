@@ -21,14 +21,17 @@ const limits=new Map()
 setInterval(()=>{limits.clear();run('DELETE FROM sessions WHERE until<?',Date.now())},60000).unref()
 async function api(req,res,act,b){
  if(act==='demo')return demo(b.profile,b.lang,b.answers)
- const sid=hash(req.headers.cookie?.match(/(?:^|; *)orleu=([a-f0-9]{64})/)?.[1]||'')
+ const ticket=req.headers['x-ybt-session']
+ const sid=hash((typeof ticket==='string'&&/^[a-f0-9]{64}$/.test(ticket)?ticket:null)??req.headers.cookie?.match(/(?:^|; *)orleu=([a-f0-9]{64})/)?.[1]??'')
  const now=Date.now()
  const cookie=(v,age)=>res.setHeader('Set-Cookie','orleu='+v+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(/^localhost:|^127\.0\.0\.1:/.test(req.headers.host)?'':'; Secure'))
  const {name,lang,profile,password}=b
  const valid=()=>need(typeof name==='string'&&name.trim().length>=2&&name.length<=40&&Number.isInteger(profile)&&profiles[profile]&&['ru','kk'].includes(lang))
  if(['signup','login'].includes(act)){
-  const login=String(b.login).trim().toLowerCase()
-  need(/^[a-z0-9_.-]{3,32}$/.test(login)&&typeof password==='string'&&password.length>=8&&password.length<=128,'Логин от 3 символов (латиница, цифры, . _ -), пароль от 8 символов')
+  const login=typeof b.login==='string'?b.login.normalize('NFC').trim().toLowerCase():''
+  const email=/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/i.test(login)
+  need(login.length<=128&&(email||/^[\p{L}\p{M}\p{N}_.-]{3,40}$/u.test(login)), 'Введите почту или логин из 3–40 букв и цифр без пробелов')
+  need(typeof password==='string'&&password.length>=8&&password.length<=128,'Пароль должен содержать от 8 до 128 символов')
   for(const key of [login,'*']){
    limits.set(key,(limits.get(key)||0)+1)
    need(limits.get(key)<(key==='*'?60:12),'Повторите через минуту',429)
@@ -43,7 +46,7 @@ async function api(req,res,act,b){
   run('DELETE FROM sessions WHERE id=?',sid)
   run('INSERT INTO sessions VALUES(?,?,?)',hash(id),login,now+604800000)
   cookie(id,604800)
-  return {}
+  return {session:id}
  }
  if(act==='logout'){run('DELETE FROM sessions WHERE id=?',sid);cookie('',0);return {}}
  const u=one('SELECT m.login,name,profile,lang FROM members m JOIN sessions s ON s.login=m.login WHERE s.id=? AND until>?',sid,now)
@@ -102,7 +105,7 @@ createServer(async(req,res)=>{
  try{
   if(path.startsWith('/api/')){
    res.setHeader('Content-Type','application/json')
-   need(req.method==='POST'&&req.headers['content-type']==='application/json'&&(!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin'),'Запрос отклонён',403)
+   need(req.method==='POST'&&req.headers['content-type']?.split(';')[0]==='application/json'&&(!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin'),'Запрос отклонён',403)
    let data=''
    req.setEncoding('utf8')
    for await(const chunk of req){data+=chunk;need(data.length<16000)}
