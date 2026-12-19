@@ -271,8 +271,9 @@ async function cabinet(mode){
   const runs=student.runs
   const examScores=runs.filter(r=>r.score!==null&&isExam(r.variant)).map(r=>r.score)
   const mixedLanguages=new Set(runs.filter(r=>r.score!==null).map(r=>r.lang)).size>1
+  const needsReview=r=>r.score!=null&&r.score<(isExam(r.variant)?140:isShort(r.variant)?5:10)
   const list=(done,filter='all')=>runs.filter(r=>(r.score!==null)===done&&(
-    filter==='all'||filter===r.lang||(filter==='exam'&&isExam(r.variant))||
+    filter==='all'||(filter==='review'&&needsReview(r))||filter===r.lang||(filter==='exam'&&isExam(r.variant))||
     (filter==='practice'&&!isExam(r.variant))||
     (filter==='current'&&r.profile===pair&&r.lang===student.lang)
   )).map(r=>`<button class="answer" onclick="launch('open',${r.id})">${isExam(r.variant)?t('ЕНТ','ҰБТ')+' №'+serial(r.variant)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):isShort(r.variant)?t('Мини-тест','Шағын тест')+' №'+(r.variant-40)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):names()[1]+' №'+r.variant} · ${r.lang.toUpperCase()} · ${done?r.score+' / '+(isExam(r.variant)?140:isShort(r.variant)?5:10):t('Продолжить','Жалғастыру')}<br><small>${new Date(r.deadline-(isExam(r.variant)?240:isShort(r.variant)?10:20)*60000).toLocaleString(kk?'kk-KZ':'ru-RU')}</small></button>`).join('')
@@ -291,6 +292,7 @@ async function cabinet(mode){
  <option value="all">${t('Все попытки','Барлық талпыныс')}</option>
  <option value="current">${t('Только текущие профиль и язык','Тек қазіргі бейін мен тіл')}</option>
  ${mixedLanguages?'<option value="ru" lang="ru">На русском языке</option><option value="kk" lang="kk">Қазақ тілінде</option>':''}
+ ${runs.some(needsReview)?`<option value="review">${t('Есть потерянные баллы','Ұпай жоғалтқан талпыныстар')}</option>`:''}
  <option value="exam">${t('Полные пробники','Толық сынақтар')}</option>
  ${runs.some(r=>r.score!==null&&!isExam(r.variant))?`<option value="practice">${t('Тренировки и мини-тесты','Жаттығулар мен шағын тесттер')}</option>`:''}
  </select><button type="button" id="clearHistoryFilter" hidden>${t('Сбросить фильтр','Сүзгіні алып тастау')}</button>`:''}

@@ -174,7 +174,7 @@ try{
  assert.match(await p.innerText('#bestScore'),/^\d+ \/ 140$/)
  await p.click('#jumpHistory')
  assert.equal(await p.evaluate(()=>document.activeElement.id),'historyHeading')
- for(const [filter,count] of [['exam',2],['ru',1],['kk',1],['current',1],['all',2]]){
+ for(const [filter,count] of [['exam',2],['review',2],['ru',1],['kk',1],['current',1],['all',2]]){
   if(filter==='all'){
    await p.click('#clearHistoryFilter')
    assert.equal(await p.inputValue('#historyFilter'),'all')
