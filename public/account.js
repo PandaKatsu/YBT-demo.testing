@@ -396,8 +396,10 @@ function bindReview(run){
  const filter=root.querySelector('#reviewFilter')
  if(!filter)return
  const area=root.querySelector('#reviewArea')
- let revision=0
+ let revision=0,expandedPassage=null
  async function show(pos,focusQuestion=false){
+  const passage=area.querySelector("details")
+  if(passage)expandedPassage=passage.open?passage.querySelector("p").textContent:null
   const token=++revision
   const list=run.missed.filter(x=>filter.value==='all'||x.subject===Number(filter.value)).sort((a,b)=>Number(a.skipped)-Number(b.skipped))
   const {i,subject}=list[pos],payload={id:run.id,i}
@@ -420,6 +422,8 @@ function bindReview(run){
    <button id="retryCheck">${t('Проверить ещё раз','Қайта тексеру')}</button>
    ${q.ai?`<button id="askHint">✦ ${t('Подсказка ИИ','ЖИ кеңесі')}</button><button id="askWhy">${t('Объяснить с ИИ','ЖИ түсіндірмесі')}</button>`:''}
    <p role="status" id="feedback"></p><small>${t('Повторение не меняет балл.','Қайталау балды өзгертпейді.')}</small>`
+   if(q.context && q.context===expandedPassage)area.querySelector('details').open=true
+   else expandedPassage=null
    const el=id=>area.querySelector('#'+id)
    el('prevErr').onclick=()=>show(pos-1,true)
    el('nextErr').onclick=()=>show(pos+1,true)
