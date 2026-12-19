@@ -171,7 +171,7 @@ try{
  await p.waitForSelector('#dash');assert.equal(await p.locator('#dash .answer').count(),2)
  await p.click('#jumpHistory')
  assert.equal(await p.evaluate(()=>document.activeElement.id),'historyHeading')
- for(const [filter,count] of [['exam',2],['current',1],['all',2]]){
+ for(const [filter,count] of [['exam',2],['ru',1],['kk',1],['current',1],['all',2]]){
   if(filter==='all'){
    await p.click('#clearHistoryFilter')
    assert.equal(await p.inputValue('#historyFilter'),'all')
@@ -180,6 +180,9 @@ try{
   assert.equal(await p.isVisible('#clearHistoryFilter'),filter!=='all')
   assert((await p.innerText('#historyCount')).endsWith(' · '+count))
   assert.equal(await p.locator('#resultsList .answer').count(),count)
+  if(['ru','kk'].includes(filter)){
+   assert((await p.innerText('#resultsList')).includes(' · '+filter.toUpperCase()+' · '))
+  }
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  }
  const other=await b.newContext()
