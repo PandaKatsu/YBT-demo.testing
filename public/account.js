@@ -1,10 +1,27 @@
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 let student=null,sessionPaper=null,screen=0,timer,pending=Promise.resolve(),finishing=false
+let tabSession=''
+try{tabSession=sessionStorage.getItem('ybt-session')||''}catch{}
+function retain(id=''){
+ tabSession=id
+ try{if(id)sessionStorage.setItem('ybt-session',id);else sessionStorage.removeItem('ybt-session')}catch{}
+}
 async function api(action,data={}){
- const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
- if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Сервер недоступен. Повторите позже.')
+ const headers={'Content-Type':'application/json'}
+ if(tabSession)headers['X-YBT-Session']=tabSession
+ let res
+ try{res=await fetch('/api/'+action,{method:'POST',credentials:'same-origin',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(15000)})}
+ catch{throw Error(t('Нет связи с сервером. Проверь интернет и повтори.','Сервермен байланыс жоқ. Интернетті тексеріңіз.'))}
+ if(!res.headers.get('content-type')?.includes('application/json'))throw Error(t('Открой сайт в отдельной вкладке и проверь вход в ChatGPT.','Сайтты жеке қойындыда ашып, ChatGPT жүйесіне кіріңіз.'))
  const json=await res.json()
- if(!res.ok)throw Error(json.error)
+ if(!res.ok)throw Error(json.error||t('Не удалось выполнить запрос','Сұрау орындалмады'))
+ if(action==='logout'||json.guest)retain()
+ if(json.session){
+  const fallback=json.session
+  retain()
+  try{if((await api('me')).guest)retain(fallback)}catch{retain(fallback)}
+  delete json.session
+ }
  return json
 }
 function message(e){document.querySelector('#status').textContent=e.message}
@@ -59,9 +76,10 @@ function reportCard({score,sections,lang,max}){
  <h3>${weak.length?t('С чего начать повторение','Қайталауды неден бастау керек'):t('Максимальный балл','Ең жоғары балл')}</h3>
  <ol>${weak.map(x=>`<li>${names()[x.subject]} · ${t('потеряно баллов','жоғалтқан балл')} — ${x.max-x.earned}</li>`).join('')}</ol>
  ${weak.some(x=>x.subject===1)&&student?.lang===lang?`<button class="wide" onclick="choosePractice()">${t('Выбрать тренировку по математической грамотности','Математикалық сауаттылық жаттығуын таңдау')}</button>`:''}
+ ${max===140&&student?.lang===lang&&student.short?.length&&weak.some(x=>pairs[student.profile].includes(x.subject))?`<button class="wide" onclick="repeatProfile()">${t('Повторить профильные предметы · 5 заданий','Бейіндік пәндерді қайталау · 5 тапсырма')}</button>`:''}
  <button class="go wide" onclick="cabinet()">${t('Мои пробники','Сынақтарым')}</button></article>`
 }
-function enter(){history.pushState(null,'','/account/');cabinet()}
+function enter(mode='signup'){history.pushState(null,'','/account/'+(mode==='login'?'?login':''));cabinet(mode)}
 function landing(){history.pushState(null,'','/');home()}
 function fields(edit){
  const u=edit?student:{name:'',profile:pair}
@@ -70,32 +88,48 @@ function fields(edit){
  <label>${t('Язык тестов','Тест тілі')}<select name="lang"><option value="ru">Русский</option><option value="kk" ${kk?'selected':''}>Қазақша</option></select></label>`
 }
 function profileForm(mode){
+ document.body.dataset.page='account'
+ window.scrollTo(0,0)
  const edit=mode==='edit',reg=mode==='signup'
  const title=edit?t('Изменить профиль','Профильді өзгерту'):reg?t('Регистрация','Тіркелу'):t('Вход','Кіру')
- root.innerHTML=`<form><article><b>YBT demo.testing / ${title}</b><h2>${edit?'@'+student.login:title}</h2>
- ${edit?'':`<label>Логин<input name="login" autocomplete="username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.\\-]{3,32}" placeholder="student_01"></label>
- <label>${t('Пароль','Құпиясөз')}<input name="password" type="password" autocomplete="${reg?'new':'current'}-password" required minlength="8" maxlength="128" placeholder="${t('Минимум 8 символов','Кемінде 8 таңба')}"></label>`}
+ root.innerHTML=`<form><article><a href="/" class="back">← ${t('На главную','Басты бет')}</a><b>${t('Личный кабинет','Жеке кабинет')}</b><h2>${edit?safe(student.login):title}</h2>
+ ${edit?'':`<p>${reg?t('Сохраняй ответы, продолжай тесты и следи за результатами.','Жауаптарыңды сақта, тестті жалғастыр және нәтижелеріңді бақыла.'):t('Введи данные своего профиля.','Профиль деректерін енгізіңіз.')}</p>
+ <label>${t('Логин или почта','Логин немесе пошта')}<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="128" placeholder="student_01"></label>
+ <small>${t('От 3 символов без пробелов. Можно использовать кириллицу.','Бос орынсыз кемінде 3 таңба. Кириллица қолдануға болады.')}</small>
+ <label>${t('Пароль','Құпиясөз')}<span class="pwd"><input name="password" type="password" autocomplete="${reg?'new':'current'}-password" required minlength="8" maxlength="128" placeholder="${t('Минимум 8 символов','Кемінде 8 таңба')}"><button type="button" class="reveal" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='text'?t('Скрыть','Жасыру'):t('Показать','Көрсету')">${t('Показать','Көрсету')}</button></span></label>`}
  ${edit||reg?fields(edit):''}
- <p role="alert"></p><button class="wide go">${edit?t('Сохранить','Сақтау'):reg?t('Создать профиль','Профиль ашу'):title}</button>
- <button class="wide" type="button" onclick="${edit?'cabinet()':reg?"profileForm('login')":"profileForm('signup')"}">${edit?t('Отмена','Бас тарту'):reg?t('Уже есть аккаунт · Войти','Аккаунтым бар · Кіру'):t('Нет аккаунта · Регистрация','Аккаунтым жоқ · Тіркелу')}</button></article></form>`
+ <p role="alert" aria-live="polite"></p><button class="wide go">${edit?t('Сохранить','Сақтау'):reg?t('Создать профиль','Профиль ашу'):title}</button>
+ <button class="wide switch" type="button" onclick="${edit?'cabinet()':reg?"profileForm('login')":"profileForm('signup')"}">${edit?t('Отмена','Бас тарту'):reg?t('Уже есть аккаунт · Войти','Аккаунтым бар · Кіру'):t('Нет аккаунта · Регистрация','Аккаунтым жоқ · Тіркелу')}</button></article></form>`
  root.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
   const f=e.target,v=Object.fromEntries(new FormData(f))
-  try{await api(mode,{...v,name:v.display,profile:Number(v.profile)});await cabinet()}catch(err){f.querySelector('p').textContent=err.message}
+  const err=f.querySelector('[role=alert]'),btn=f.querySelector('.go')
+  err.textContent=''
+  if((reg||edit)&&v.display.trim().length<2){err.textContent=t('Введи имя от двух символов.','Кемінде екі таңбадан тұратын ат енгізіңіз.');return}
+  btn.disabled=true
+  const old=btn.textContent;btn.textContent=t('Подождите…','Күтіңіз…')
+  try{
+   await api(mode,{login:v.login,password:v.password,name:v.display?.trim(),profile:Number(v.profile),lang:v.lang})
+   await cabinet('login')
+  }catch(error){err.textContent=error.message;err.scrollIntoView({block:'center'})}
+  finally{btn.disabled=false;btn.textContent=old}
  }
 }
 async function logout(){await api('logout');student=null;pair=0;landing()}
-async function cabinet(){
+async function cabinet(mode){
  link.hidden=langBtn.hidden=true
  document.querySelector('#status').textContent=''
  try{
   student=await api('me')
-  if(student.guest)return profileForm('signup')
+  if(student.guest)return profileForm(mode==='login'||location.search==='?login'?'login':'signup')
+  document.body.dataset.page='dash'
+  window.scrollTo(0,0)
   pair=student.profile;kk=student.lang==='kk';document.documentElement.lang=student.lang
   const runs=student.runs
   const list=done=>runs.filter(r=>(r.score!==null)===done).map(r=>`<button class="answer" onclick="launch('open',${r.id})">${isExam(r.variant)?t('ЕНТ','ҰБТ')+' №'+serial(r.variant)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):isShort(r.variant)?t('Мини-тест','Шағын тест')+' №'+(r.variant-40)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):names()[1]+' №'+r.variant} · ${r.lang.toUpperCase()} · ${done?r.score+' / '+(isExam(r.variant)?140:isShort(r.variant)?5:10):t('Продолжить','Жалғастыру')}<br><small>${new Date(r.deadline-(isExam(r.variant)?240:isShort(r.variant)?10:20)*60000).toLocaleString('ru-RU')}</small></button>`).join('')
-  root.innerHTML=`<article id="dash"><nav><b>@${student.login}</b><button onclick="logout()">${t('Выйти','Шығу')}</button></nav>
+  root.innerHTML=`<article id="dash"><nav><b>${safe(student.login)}</b><button onclick="logout()">${t('Выйти','Шығу')}</button></nav>
  <h2>${safe(student.name)}</h2><p>${pairs[pair].map(i=>names()[i]).join(' + ')} · ${kk?'Қазақша':'Русский'}</p>
+ <div class="figures"><div>${runs.filter(r=>r.score!==null&&isExam(r.variant)).length}<small>${t('Сдано ЕНТ','ҰБТ аяқталды')}</small></div><div>${runs.filter(r=>r.score===null).length}<small>${t('В процессе','Басталған')}</small></div><div>${Math.max(0,...runs.filter(r=>isExam(r.variant)).map(r=>r.score))} / 140<small>${t('Лучший балл','Үздік балл')}</small></div></div>
  <button onclick="profileForm('edit')">${t('Изменить профиль','Профильді өзгерту')}</button>
  <button onclick="landing()">${t('Главная','Басты бет')}</button>
  ${list(false)?'<h3>'+t('В процессе','Аяқталмаған')+'</h3>'+list(false):''}
@@ -153,4 +187,10 @@ function packPanel(){
  const last=runs[0]
  return `<button onclick="launch('begin',${v})">№${v-40} · ${!last?'▶':last.score===null?t('Продолжить','Жалғастыру'):last.score+'/5 ↻'}</button>`
  }).join(' ')}`:''}`
+}
+
+async function repeatProfile(){
+ const seen=new Set(student.runs.filter(r=>r.profile===student.profile&&r.lang===student.lang&&r.score!==null).map(r=>r.variant))
+ const next=student.short.find(v=>!seen.has(v))??student.short[0]
+ await launch('begin',next)
 }
