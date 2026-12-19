@@ -26,6 +26,7 @@ try{
  assert.equal(await p.locator('#packs .go').count(),5)
  assert.match(await p.locator('#packs .go').last().innerText(),/№5/)
  assert.equal(await p.locator('#packs .mini-exam, #dash #v').count(),0)
+ if(extra+3<10)assert((await p.locator('#packs .tabs button').last().innerText()).includes('Сейчас доступны '+(extra+3)+' из 10'))
  await p.locator('.tabs button').last().click()
  assert.equal(await p.locator('#packs .mini-exam, #dash #v').count(),0)
  await p.locator('#packs .go').first().click()

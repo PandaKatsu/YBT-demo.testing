@@ -353,11 +353,12 @@ function examButton(v,extra=false){
 function packPanel(){
  const tests=student.tests
  const selected=tests.slice(0,plan)
+ const available=n=>n>tests.length?t('Сейчас доступны '+tests.length+' из '+n,n+' нұсқаның '+tests.length+'-і қолжетімді'):''
  const [,price,title,desc]=routes().find(r=>r[0]===plan)
  const completed=selected.filter(v=>student.runs.some(r=>r.profile===pair&&r.lang===student.lang&&r.variant===v&&r.score!==null)).length
  return `<b>${t('Полные пробники','Толық сынақтар')} · ${t('120 заданий, 140 баллов','120 тапсырма, 140 балл')}</b>
  <p>${t('Выбери размер пакета. Варианты можно проходить в любом порядке.','Пакет көлемін таңда. Нұсқаларды кез келген ретпен тапсыруға болады.')}</p>
- <div class="tabs">${[3,5,10].map(n=>`<button aria-pressed="${n===plan}" class="${n===plan?'on':''}" onclick="selectPack(${n})">${n} ${t(n===3?'теста':'тестов','тест')}</button>`).join('')}</div>
+ <div class="tabs">${[3,5,10].map(n=>`<button aria-pressed="${n===plan}" class="${n===plan?'on':''}" onclick="selectPack(${n})">${n} ${t(n===3?'теста':'тестов','тест')}${available(n)?`<small style="display:block;font-size:12px;line-height:1.4">${available(n)}</small>`:''}</button>`).join('')}</div>
  <div class="coach"><b>${title} · ${price} ₸</b><p>${desc}</p><small>${t("Цена после запуска. Сейчас демо без оплаты.","Іске қосылғаннан кейінгі баға. Қазір төлемсіз демо.")}</small></div>
  <p role="status">${t('Полных вариантов доступно','Қолжетімді толық нұсқа')} ${selected.length} / ${plan} · ${t('Завершено','Аяқталғаны')} ${completed}</p>
  <progress aria-label="${t("Пройдено тестов","Аяқталған тесттер")}" value="${completed}" max="${plan}"></progress>
