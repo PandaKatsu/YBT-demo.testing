@@ -154,8 +154,6 @@ function reportCard(run){
  ${weak.length?`<p id="studyPlan">${t('Начни с предмета, где доля набранных баллов ниже всего.','Ең аз балл пайызын жинаған пәннен баста.')} <strong>${safe(names()[weak[0].subject])}</strong> · ${Math.round(100*weak[0].earned/weak[0].max)}%. ${t('Разбери одну ошибку, запиши правило и завтра реши похожее задание без подсказок.','Бір қатені талдап, ережені жаз. Ертең ұқсас тапсырманы көмексіз орында.')}</p>`:''}
  ${errorsPanel(run)}
  <ol>${weak.map(x=>`<li>${names()[x.subject]} · ${t('потеряно баллов','жоғалтқан балл')} — ${x.max-x.earned}</li>`).join('')}</ol>
- ${weak.some(x=>x.subject===1)&&student?.lang===lang?`<button class="wide" onclick="choosePractice()">${t('Выбрать тренировку по математической грамотности','Математикалық сауаттылық жаттығуын таңдау')}</button>`:''}
- ${max===140&&student?.lang===lang&&student.short?.length&&pairs[student.profile].every(id=>sections.some(x=>x.subject===id))&&weak.some(x=>pairs[student.profile].includes(x.subject))?`<button class="wide" onclick="repeatProfile()">${t('Повторить профильные предметы · 5 заданий','Бейіндік пәндерді қайталау · 5 тапсырма')}</button>`:''}
  <button class="go wide" onclick="cabinet()">${t('Мои пробники','Сынақтарым')}</button></article>`
  bindReview(run)
  root.querySelector('#resultScore').focus()
@@ -237,16 +235,13 @@ async function cabinet(mode){
  ${list(false)?'<h3>'+t('В процессе','Аяқталмаған')+'</h3>'+list(false):''}
  <h2>${t('Мои тесты','Тесттерім')}</h2>
  <div id="packs">${packPanel()}</div>
- <h3>${t('Короткие тренировки','Қысқа жаттығулар')}</h3>
- ${student.training.length?` <label for="v">${names()[1]} · 10 ${t('заданий','тапсырма')} · 20 мин</label><select id="v">${student.training.map(i=>`<option value="${i}">${t('Тренировка','Жаттығу')} №${i}</option>`).join('')}</select>
- <button class="go wide" onclick="launch('begin',Number(document.querySelector('#v').value))">${t('Начать тренировку','Жаттығуды бастау')} →</button>` : t('Скоро','Жақында')}
  <h2 id="historyHeading" tabindex="-1" style="scroll-margin-top:5rem">${t('История результатов','Нәтижелер тарихы')}</h2>
  ${runs.some(r=>r.score!==null)?`<label for="historyFilter">${t('Показать результаты','Нәтижелерді көрсету')}</label>
  <select id="historyFilter" aria-controls="resultsList">
  <option value="all">${t('Все попытки','Барлық талпыныс')}</option>
  <option value="current">${t('Только текущие профиль и язык','Тек қазіргі бейін мен тіл')}</option>
  <option value="exam">${t('Полные пробники','Толық сынақтар')}</option>
- <option value="practice">${t('Тренировки и мини-тесты','Жаттығулар мен шағын тесттер')}</option>
+ ${runs.some(r=>r.score!==null&&!isExam(r.variant))?`<option value="practice">${t('Тренировки и мини-тесты','Жаттығулар мен шағын тесттер')}</option>`:''}
  </select><button type="button" id="clearHistoryFilter" hidden>${t('Сбросить фильтр','Сүзгіні алып тастау')}</button>`:''}
  <p id="historyCount" role="status"></p><div id="resultsList">${list(true)||t('Здесь появятся завершённые тесты.','Аяқталған тесттер осында көрсетіледі.')}</div></article>`
  const historyFilter=document.querySelector('#historyFilter')
@@ -288,17 +283,6 @@ async function launch(action,id){
 }
 if(typeof window!=='undefined')window.onpopstate=()=>location.reload()
 
-async function choosePractice(){
- await cabinet()
- const picker=document.querySelector('#v')
- if(!picker)return
- const done=new Set(student.runs.filter(r=>r.profile===student.profile&&r.lang===student.lang&&r.score!==null).map(r=>r.variant))
- const next=Array.from(picker.options).find(o=>!done.has(Number(o.value)))
- if(next)picker.value=next.value
- picker.focus()
- picker.scrollIntoView({block:'center'})
-}
-
 const isShort=v=>v>=41&&v<=50
 const isExam=v=>v===0||v>=101
 const serial=v=>v===0?1:v-100
@@ -318,7 +302,6 @@ function examButton(v,extra=false){
 }
 function packPanel(){
  const tests=student.tests
- const short=(student.short||[]).slice(0,plan)
  const selected=tests.slice(0,plan)
  const [,price,title,desc]=routes().find(r=>r[0]===plan)
  const completed=selected.filter(v=>student.runs.some(r=>r.profile===pair&&r.lang===student.lang&&r.variant===v&&r.score!==null)).length
@@ -331,21 +314,7 @@ function packPanel(){
  <p>${t('На каждый вариант даётся 240 минут. После старта время идёт даже при закрытой вкладке.','Әр нұсқаға 240 минут беріледі. Бастағаннан кейін қойындыны жапсаңыз да, уақыт жүре береді.')}</p>
  ${selected.map(v=>examButton(v)).join('')}
  ${selected.length<plan?`<small>${t('В подготовке','Дайындалып жатыр')} · ${plan-selected.length}</small>`:''}
- ${tests.length>plan?`<details><summary>${t('Другие варианты','Басқа нұсқалар')}</summary>${tests.slice(plan).map(v=>examButton(v,true)).join('')}</details>`:''}
- ${short.length?`<hr style="border:0;border-top:1px solid #dad6f4;margin:20px 0">
- <b>${t('Мини-тесты по профилю','Бейіндік шағын тесттер')} · ${short.length}</b>
- <p>${t('3 задания по математической грамотности и по одному на каждый профильный предмет. 10 минут.','Математикалық сауаттылықтан 3 тапсырма және әр бейіндік пәннен 1 тапсырма. 10 минут.')}</p>
- ${short.map(v=>{
- const runs=student.runs.filter(r=>r.variant===v&&r.lang===student.lang&&r.profile===pair)
- const last=runs[0]
- return `<button class="mini-exam" onclick="launch('begin',${v})">№${v-40} · ${!last?'▶':last.score===null?t('Продолжить','Жалғастыру'):last.score+'/5 ↻'}</button>`
- }).join(' ')}`:''}`
-}
-
-async function repeatProfile(){
- const seen=new Set(student.runs.filter(r=>r.profile===student.profile&&r.lang===student.lang&&r.score!==null).map(r=>r.variant))
- const next=student.short.find(v=>!seen.has(v))??student.short[0]
- await launch('begin',next)
+ ${tests.length>plan?`<details><summary>${t('Другие варианты','Басқа нұсқалар')}</summary>${tests.slice(plan).map(v=>examButton(v,true)).join('')}</details>`:''}`
 }
 
 function routes(){
