@@ -389,6 +389,8 @@ function errorsPanel(run){
  <p>${t('С потерей баллов','Балл жоғалтқан') } · ${list.length-count} &nbsp; ${t('Пропущено','Өткізілгені')} · ${count}</p>
  <label for="reviewFilter">${t('Что разобрать','Нені талдаймыз')}</label>
  <select id="reviewFilter"><option value="all">${t('Все задания для повторения','Қайталауға арналған барлық тапсырмалар')}</option>
+ ${count?`<option value="skipped">${t('Пропущенные задания','Өткізіп алған тапсырмалар')} · ${count}</option>`:''}
+ ${list.length>count?`<option value="attempted">${t('Ошибки в ответах','Жауаптардағы қателер')} · ${list.length-count}</option>`:''}
  ${run.sections.filter(s=>s.earned<s.max).map(s=>`<option value="${s.subject}">${names()[s.subject]} · −${s.max-s.earned}</option>`).join('')}</select>
  <div id="reviewArea"></div></div>`
 }
@@ -401,7 +403,11 @@ function bindReview(run){
   const passage=area.querySelector("details")
   if(passage)expandedPassage=passage.open?passage.querySelector("p").textContent:null
   const token=++revision
-  const list=run.missed.filter(x=>filter.value==='all'||x.subject===Number(filter.value)).sort((a,b)=>Number(a.skipped)-Number(b.skipped))
+  const list=run.missed.filter(x=>{
+   if(filter.value==='skipped')return x.skipped
+   if(filter.value==='attempted')return !x.skipped
+   return filter.value==='all'||x.subject===Number(filter.value)
+  }).sort((a,b)=>Number(a.skipped)-Number(b.skipped))
   const {i,subject}=list[pos],payload={id:run.id,i}
   area.innerHTML='<p role="status">…</p>'
   try{
