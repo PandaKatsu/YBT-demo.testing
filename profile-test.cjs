@@ -92,6 +92,7 @@ try{
  assert.match(await p.innerText('#studyPlan'),/0%/)
  await p.click("#openReview")
  await p.waitForSelector("#reviewArea h4")
+ assert(await p.locator('#originalChoice').evaluate(e=>!!(e.compareDocumentPosition(document.querySelector('#reviewArea fieldset')) & Node.DOCUMENT_POSITION_FOLLOWING)))
  assert.equal(await p.locator("#reviewArea h4").evaluate(e=>getComputedStyle(e).whiteSpace),"pre-wrap")
  await p.click("#retryCheck")
  assert(await p.evaluate(()=>document.activeElement===document.querySelector('#reviewArea input')))

@@ -410,8 +410,9 @@ function bindReview(run){
    <small>№${i+1} · ${names()[subject]} · ${q.earned}/${q.max}</small>
    <div lang="${questionLanguage(subject,run.lang)}">${q.context?`<details><summary>${t('Текст задания','Тапсырма мәтіні')}</summary><p>${safe(q.context)}</p></details>`:''}
    <h4 tabindex="-1">${safe(q.text)}</h4>
+   <p id="originalChoice" lang="${run.lang}">${t('В тесте выбрано','Сынақтағы жауабың')} · ${q.previous.map(label).join(' / ')||t('Нет ответа','Жауап жоқ')}</p>
    ${(q.rows?.length?q.rows:['']).map((row,j)=>`<fieldset><legend>${safe(row)||t('Попробуй снова','Қайта орында')}</legend>${q.options.map((o,k)=>`<label><input type="${q.kind==='multi'?'checkbox':'radio'}" name="retry${j}" value="${k}"> ${label(k)}</label>`).join('')}</fieldset>`).join('')}</div>
-   <p>${t('В тесте выбрано','Сынақтағы жауабың')} · ${q.previous.map(label).join(' / ')||'—'}</p>
+
    <button id="retryCheck">${t('Проверить ещё раз','Қайта тексеру')}</button>
    ${q.ai?`<button id="askHint">✦ ${t('Подсказка ИИ','ЖИ кеңесі')}</button><button id="askWhy">${t('Объяснить с ИИ','ЖИ түсіндірмесі')}</button>`:''}
    <p role="status" id="feedback"></p><small>${t('Повторение не меняет балл.','Қайталау балды өзгертпейді.')}</small>`
@@ -423,8 +424,12 @@ function bindReview(run){
    if(q.ai){
     const actions=document.createElement('div')
     actions.className='mentorActions'
+    const note=document.createElement('small')
+    note.lang=run.lang
+    note.textContent=t('ИИ разберёт исходный ответ. Выбери другой вариант ниже, чтобы обсудить его.','ЖИ бастапқы жауапты талдайды. Басқа жауапты талқылау үшін оны төменде таңда.')
+    actions.lang=run.lang
     actions.append(el('askHint'),el('askWhy'))
-    area.querySelector('fieldset').before(actions,feedback)
+    area.querySelector('fieldset').before(note,actions,feedback)
     feedback.lang=run.lang
    }
    // A result belongs only to the selection that was checked.
