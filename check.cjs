@@ -1,0 +1,7 @@
+const assert=require('node:assert/strict')
+const {exam,totals}=require('./public/format.js')
+assert.deepEqual(totals(),[120,140])
+assert.equal(exam.minutes,240)
+assert.deepEqual(exam.sections.map(r=>totals([r])),[[20,20],[10,10],[10,10],[40,50],[40,50]])
+assert.equal(exam.reading.reduce((n,r)=>n+r.count,0),10)
+assert.deepEqual(exam.levels.map(x=>x*40),[20,12,8])
