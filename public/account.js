@@ -419,6 +419,8 @@ function bindReview(run){
     ?q.rows.map((row,j)=>safe(row)+' → '+(q.previous[j]>=0?label(q.previous[j]):blank)).join('<br>')
     :q.previous.map(label).join(' / ')||blank
    area.innerHTML=`<nav><button id="prevErr" ${pos?'':'disabled'} aria-label="${t('Назад','Артқа')}">←</button><b>${pos+1} / ${list.length}</b><button id="nextErr" ${pos+1<list.length?'':'disabled'} aria-label="${t('Дальше','Келесі')}">→</button></nav>
+   ${list.length>1?`<label for="reviewJump">${t('Перейти к заданию','Тапсырмаға өту')}</label>
+   <select id="reviewJump">${list.map((item,index)=>`<option value="${index}" ${index===pos?'selected':''}>№${item.i+1} · ${names()[item.subject]}</option>`).join('')}</select>`:''}
    <small>№${i+1} · ${names()[subject]} · ${q.earned}/${q.max}</small>
    <div lang="${questionLanguage(subject,run.lang)}">${q.context?`<details><summary>${t('Текст задания','Тапсырма мәтіні')}</summary><p>${safe(q.context)}</p></details>`:''}
    <h4 tabindex="-1">${safe(q.text)}</h4>
@@ -431,6 +433,7 @@ function bindReview(run){
    if(q.context && q.context===expandedPassage)area.querySelector('details').open=true
    else expandedPassage=null
    const el=id=>area.querySelector('#'+id)
+   if(el('reviewJump'))el('reviewJump').onchange=e=>show(Number(e.target.value),true)
    el('prevErr').onclick=()=>show(pos-1,true)
    el('nextErr').onclick=()=>show(pos+1,true)
    if(focusQuestion)area.querySelector("h4").focus()
