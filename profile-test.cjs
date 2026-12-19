@@ -12,6 +12,7 @@ try{
  await creds();await p.fill('[name=display]','Tester');await p.click('form .go')
  await p.waitForSelector('#packs')
  assert.equal(await p.innerText('#bestScore'),'—')
+ assert.match(await p.innerText('#bestScore + small'),/ЕНТ|ҰБТ/)
  assert.equal(await p.locator('#packs .tabs button').first().getAttribute('aria-pressed'),'true')
  assert.equal(await p.locator('#packs .go').count(),3)
  assert.match(await p.locator('#packs .go').last().innerText(),/№3/)
