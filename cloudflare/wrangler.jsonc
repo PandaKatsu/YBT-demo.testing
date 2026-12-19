@@ -1,0 +1,11 @@
+{
+  "name": "ybt-demo-testing",
+  "main": "gateway.mjs",
+  "compatibility_date": "2026-05-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "../public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

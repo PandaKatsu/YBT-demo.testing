@@ -1,3 +1,4 @@
+import {ready,explain} from './mentor.mjs'
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
@@ -69,7 +70,8 @@ async function api(req,res,act,b){
   })
   const score=sections.reduce((a,s)=>a+s.earned,0)
   if(r.score===null)run('UPDATE runs SET score=? WHERE id=?',score,r.id)
-  return {sections,score,lang:r.lang,max:full(r.variant)?140:sprint(r.variant)?5:10}
+  const missed=qs.flatMap((q,i)=>points(q,answers[i])<(q.kind==='single'?1:2)?[{i,subject:q.subject,skipped:!answers[i]?.length||answers[i].includes(-1)}]:[])
+  return {id:r.id,missed,sections,score,lang:r.lang,max:full(r.variant)?140:sprint(r.variant)?5:10}
  }
  if(act==='me'){
   for(const r of db.prepare('SELECT * FROM runs WHERE login=? AND score IS NULL AND deadline<=?').all(user,now))result(r)
@@ -82,6 +84,29 @@ async function api(req,res,act,b){
   const params=[user,v,u.lang,u.profile]
   run("INSERT OR IGNORE INTO runs(login,variant,lang,profile,deadline,answers) VALUES(?,?,?,?,?,'{}')",...params,now+(full(v)?240:sprint(v)?10:20)*60000)
   return result(one('SELECT * FROM runs WHERE login=? AND variant=? AND lang=? AND profile=? AND score IS NULL',...params))
+ }
+ if(['review','retry','mentor'].includes(act)){
+  const r=one('SELECT * FROM runs WHERE id=? AND login=? AND score IS NOT NULL',b.id,user)
+  need(r,'Нет завершённой попытки',404)
+  const q=paper(r.variant,r.lang,r.profile)[b.i]
+  need(Number.isInteger(b.i)&&q)
+  const previous=JSON.parse(r.answers)[b.i]||[]
+  const max=q.kind==='single'?1:2
+  need(points(q,previous)<max)
+  if(act==='review'){
+   const {text,kind,rows,subject,options,context}=q
+   return {text,kind,rows,subject,options,context,previous,max,earned:points(q,previous),ai:ready()}
+  }
+  const a=b.choice
+  need(Array.isArray(a)&&a.every(k=>Number.isInteger(k)&&k>=0&&k<q.options.length)&&
+    (q.kind==='match'?a.length===2:a.length>=1&&a.length<=(q.kind==='multi'?3:1)&&new Set(a).size===a.length))
+  if(act==='retry')return {earned:points(q,a),max,explanation:q.explanation||''}
+  const k='mentor:'+user
+  limits.set(k,(limits.get(k)||0)+1)
+  need(limits.get(k)<=6,'Попробуйте через минуту',429)
+  const message=await explain(q,a,r.lang,b.mode)
+  need(message,'Учитель занят',503)
+  return {message}
  }
  need(['open','save','finish'].includes(act))
  const r=one('SELECT * FROM runs WHERE id=? AND login=?',b.id,user)
@@ -112,9 +137,9 @@ createServer(async(req,res)=>{
    res.end(JSON.stringify(await api(req,res,path.slice(5),JSON.parse(data))))
   }else{
    const p=path==='/'||['/account','/account/','/account/index.html','/trial.html'].includes(path)?'/index.html':path==='/start/'?'/start/index.html':path
-   need(['/index.html','/start/index.html','/books.html','/format.js','/catalog.js','/app.js','/account.js'].includes(p),'404',404)
+   need(['/index.html','/start/index.html','/format.js','/catalog.js','/app.js','/account.js'].includes(p),'404',404)
    res.setHeader('Content-Type',p.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8')
-   res.end(readFileSync(p==='/books.html'?'../preview/books.html':'public'+p))
+   res.end(readFileSync('public'+p))
   }
  }catch(e){res.statusCode=e.status||500;res.end(JSON.stringify({error:e.status?e.message:'Ошибка запроса'}))}
 }).listen(Number(process.env.PORT||3000),'0.0.0.0')

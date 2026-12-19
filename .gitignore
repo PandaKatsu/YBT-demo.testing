@@ -8,3 +8,9 @@ private/
 *.pdf
 *.zip
 *.log
+
+*.gguf
+*.part
+*.tmp
+.dev.vars*
+.wrangler/
