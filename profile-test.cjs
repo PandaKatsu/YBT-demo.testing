@@ -147,6 +147,8 @@ try{
  const skipped=await p.innerText('#reviewArea nav b')
  assert.equal(skipped.split(' / ')[1],(await p.innerText('#reviewFilter option:checked')).split(' · ')[1])
  const last=await p.locator('#reviewJump option').last().innerText()
+ assert(last.endsWith(' · Пропущено'))
+ assert.equal(await p.getAttribute('#reviewFilter','aria-controls'),'reviewArea')
  await p.route('**/api/review',route=>route.abort(),{times:1})
  await p.selectOption('#reviewJump',{index:1})
  await p.waitForSelector('#reloadReview')

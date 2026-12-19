@@ -393,7 +393,7 @@ function errorsPanel(run){
  <p>${run.ai?t('Открой задание и попроси подсказку или объяснение. Можно сразу разобрать свой ответ.','Тапсырманы ашып, кеңес немесе түсіндірме сұра. Жауабыңды бірден талдауға болады.'):t('ИИ сейчас недоступен. Можно проверить ответ повторно.','ЖИ қазір қолжетімсіз. Жауапты қайта тексеруге болады.')}</p>
  <p>${t('С потерей баллов','Балл жоғалтқан') } · ${list.length-count} &nbsp; ${t('Пропущено','Өткізілгені')} · ${count}</p>
  <label for="reviewFilter">${t('Что разобрать','Нені талдаймыз')}</label>
- <select id="reviewFilter"><option value="all">${t('Все задания для повторения','Қайталауға арналған барлық тапсырмалар')}</option>
+ <select id="reviewFilter" aria-controls="reviewArea"><option value="all">${t('Все задания для повторения','Қайталауға арналған барлық тапсырмалар')}</option>
  ${count?`<option value="skipped">${t('Пропущенные задания','Өткізіп алған тапсырмалар')} · ${count}</option>`:''}
  ${list.length>count?`<option value="attempted">${t('Ошибки в ответах','Жауаптардағы қателер')} · ${list.length-count}</option>`:''}
  ${run.sections.filter(s=>s.earned<s.max).map(s=>`<option value="${s.subject}">${names()[s.subject]} · −${s.max-s.earned}</option>`).join('')}</select>
@@ -403,6 +403,7 @@ function bindReview(run){
  const filter=root.querySelector('#reviewFilter')
  if(!filter)return
  const area=root.querySelector('#reviewArea')
+ const reviewLabel=item=>`№${item.i+1} · ${names()[item.subject]}${item.skipped?' · '+t('Пропущено','Өткізілген'):''}`
  let revision=0,expandedPassage=null
  async function show(pos,focusQuestion=false){
   const passage=area.querySelector("details")
@@ -415,7 +416,7 @@ function bindReview(run){
   }).sort((a,b)=>Number(a.skipped)-Number(b.skipped))
   const {i,subject}=list[pos],payload={id:run.id,i}
   const jump=list.length>1?`<label for="reviewJump">${t('Перейти к заданию','Тапсырмаға өту')}</label>
-   <select id="reviewJump">${list.map((item,index)=>`<option value="${index}" ${index===pos?'selected':''}>№${item.i+1} · ${names()[item.subject]}</option>`).join('')}</select>`:''
+   <select id="reviewJump">${list.map((item,index)=>`<option value="${index}" ${index===pos?'selected':''}>${reviewLabel(item)}</option>`).join('')}</select>`:''
   function bindJump(){
    const select=area.querySelector('#reviewJump')
    if(select)select.onchange=e=>show(Number(e.target.value),true)
@@ -431,7 +432,7 @@ function bindReview(run){
     :q.previous.map(label).join(' / ')||blank
    area.innerHTML=`<nav><button id="prevErr" ${pos?'':'disabled'} aria-label="${t('Назад','Артқа')}">←</button><b>${pos+1} / ${list.length}</b><button id="nextErr" ${pos+1<list.length?'':'disabled'} aria-label="${t('Дальше','Келесі')}">→</button></nav>
    ${jump}
-   <small>№${i+1} · ${names()[subject]} · ${q.earned}/${q.max}</small>
+   <small>${reviewLabel(list[pos])} · ${q.earned}/${q.max}</small>
    <div lang="${questionLanguage(subject,run.lang)}">${q.context?`<details><summary>${t('Текст задания','Тапсырма мәтіні')}</summary><p>${safe(q.context)}</p></details>`:''}
    <h4 tabindex="-1">${safe(q.text)}</h4>
    <p id="originalChoice" lang="${run.lang}">${t('В тесте выбрано','Сынақтағы жауабың')} · ${original}</p>
