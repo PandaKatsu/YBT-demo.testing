@@ -11,6 +11,7 @@ try{
  async function creds(){await p.fill('[name=login]',login);await p.fill('[name=password]','testing-1245')}
  await creds();await p.fill('[name=display]','Tester');await p.click('form .go')
  await p.waitForSelector('#packs')
+ assert.equal(await p.innerText('#bestScore'),'—')
  assert.equal(await p.locator('#packs .tabs button').first().getAttribute('aria-pressed'),'true')
  assert.equal(await p.locator('#packs .go').count(),3)
  assert.match(await p.locator('#packs .go').last().innerText(),/№3/)
@@ -169,6 +170,7 @@ try{
  await p.click('#finishExam');await p.click('#confirmFinish');await p.waitForSelector('h1');await p.click('.go')
  await p.click('#dash nav button');await p.click('#link');await p.click('form .switch');await creds();await p.click('form .go')
  await p.waitForSelector('#dash');assert.equal(await p.locator('#dash .answer').count(),2)
+ assert.match(await p.innerText('#bestScore'),/^\d+ \/ 140$/)
  await p.click('#jumpHistory')
  assert.equal(await p.evaluate(()=>document.activeElement.id),'historyHeading')
  for(const [filter,count] of [['exam',2],['ru',1],['kk',1],['current',1],['all',2]]){

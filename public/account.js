@@ -269,6 +269,7 @@ async function cabinet(mode){
   window.scrollTo(0,0)
   pair=student.profile;kk=student.lang==='kk';document.documentElement.lang=student.lang
   const runs=student.runs
+  const examScores=runs.filter(r=>r.score!==null&&isExam(r.variant)).map(r=>r.score)
   const mixedLanguages=new Set(runs.filter(r=>r.score!==null).map(r=>r.lang)).size>1
   const list=(done,filter='all')=>runs.filter(r=>(r.score!==null)===done&&(
     filter==='all'||filter===r.lang||(filter==='exam'&&isExam(r.variant))||
@@ -277,7 +278,7 @@ async function cabinet(mode){
   )).map(r=>`<button class="answer" onclick="launch('open',${r.id})">${isExam(r.variant)?t('ЕНТ','ҰБТ')+' №'+serial(r.variant)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):isShort(r.variant)?t('Мини-тест','Шағын тест')+' №'+(r.variant-40)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):names()[1]+' №'+r.variant} · ${r.lang.toUpperCase()} · ${done?r.score+' / '+(isExam(r.variant)?140:isShort(r.variant)?5:10):t('Продолжить','Жалғастыру')}<br><small>${new Date(r.deadline-(isExam(r.variant)?240:isShort(r.variant)?10:20)*60000).toLocaleString(kk?'kk-KZ':'ru-RU')}</small></button>`).join('')
   root.innerHTML=`<article id="dash"><nav><b>${safe(student.login)}</b><button onclick="logout()">${t('Выйти','Шығу')}</button></nav>
  <h2>${safe(student.name)}</h2><p>${pairs[pair].map(i=>names()[i]).join(' + ')} · ${kk?'Қазақша':'Русский'}</p>
- <div class="figures"><div>${runs.filter(r=>r.score!==null&&isExam(r.variant)).length}<small>${t('Сдано ЕНТ','ҰБТ аяқталды')}</small></div><div>${runs.filter(r=>r.score===null).length}<small>${t('В процессе','Басталған')}</small></div><div>${Math.max(0,...runs.filter(r=>isExam(r.variant)).map(r=>r.score))} / 140<small>${t('Лучший балл','Үздік балл')}</small></div></div>
+ <div class="figures"><div>${examScores.length}<small>${t('Сдано ЕНТ','ҰБТ аяқталды')}</small></div><div>${runs.filter(r=>r.score===null).length}<small>${t('В процессе','Басталған')}</small></div><div><span id="bestScore">${examScores.length?Math.max(...examScores)+' / 140':'—'}</span><small>${t('Лучший балл','Үздік балл')}</small></div></div>
  ${runs.some(r=>r.score!==null)?`<button id="jumpHistory" aria-controls="historyHeading">${t('К результатам','Нәтижелерге өту')} ↓</button>`:''}
  <button onclick="profileForm('edit')">${t('Изменить профиль','Профильді өзгерту')}</button>
  <button onclick="landing()">${t('Главная','Басты бет')}</button>
