@@ -24,14 +24,14 @@ async function api(action,data={}){
  }
  return json
 }
-function message(e){document.querySelector('#status').textContent=e.message}
+function message(e){const bar=document.querySelector('#status');delete bar.dataset.save;bar.textContent=e.message}
 function countdown(){
  if(!sessionPaper)return
  const seconds=Math.max(0,Math.ceil((sessionPaper.end-Date.now()-sessionPaper.delta)/1000))
  const clock=document.querySelector('#left')
  clock.dateTime='PT'+seconds+'S'
  clock.textContent=(seconds<=300?'⚠ ':'')+new Date(seconds*1000).toISOString().slice(11,19)
- if(!seconds&&!finishing)submitPaper(true)
+ if(!seconds&&!finishing)submitPaper(true,true)
 }
 function mark(k,row){
  if(finishing)return
@@ -55,6 +55,7 @@ function queueSave(){
  if(!sessionPaper||finishing)return
  const paper=sessionPaper,revision=++saveRevision
  const status=document.querySelector('#status')
+ status.dataset.save=""
  const snapshot=structuredClone(paper.answers)
  status.textContent=t('Сохраняем ответы…','Жауаптар сақталуда…')
  pending=pending.then(async()=>{
@@ -71,6 +72,7 @@ function queueSave(){
    status.textContent=t('Ответы сохранены','Жауаптар сақталды')
   }catch{
    if(paper!==sessionPaper||revision!==saveRevision)return
+   delete status.dataset.save
    status.textContent=t('Ответы не сохранены. Проверь подключение. ','Жауаптар сақталмады. Байланысты тексер. ')
    const retry=document.createElement('button')
    retry.id='retrySave'
@@ -112,6 +114,15 @@ function goToQuestion(i){
 function questionLanguage(subject,language){
  return ({10:'en',12:'kk',13:'kk',14:'ru',15:'ru'})[subject]??language
 }
+function examRail(items,answers,count){
+ const subject=items[screen].subject
+ const numbers=items.map((q,i)=>q.subject!==subject?'':`<button class="${answered(answers[i])?'done':''}" aria-label="${t('Задание','Тапсырма')} ${i+1}${answered(answers[i])?t(', есть ответ',', жауап берілді'):''}" ${i===screen?'aria-current="step"':''} onclick="goToQuestion(${i})">${i+1}</button>`).join('')
+ return `<div class="examRail"><div class="railTitle">${t('Ход пробника','Сынақ барысы')}<strong>${count} / ${items.length}</strong></div>
+ <div class="railName">${names()[subject]}</div><div class="numbers">${numbers}</div>
+ <small>${t('Цветом отмечены задания с ответом','Жауап берілген тапсырмалар түспен белгіленген')}</small>
+ <button class="wide" id="railFinish" onclick="submitPaper(false)">${t('Сдать пробник','Сынақты тапсыру')} →</button>
+ <div class="mentorNote">✦ ${t('ИИ-ментор','ЖИ-тәлімгер')}<small>${t('Разбор ошибок откроется после сдачи.','Қателерді талдау сынақтан кейін ашылады.')}</small></div></div>`
+}
 function paint(){
  const {items,answers}=sessionPaper,q=items[screen],a=answers[screen]||[]
  const options=row=>q.options.map((o,k)=>{
@@ -123,24 +134,61 @@ function paint(){
  const matchHint=`<p id="matchHint" role="status">${t('Выбери по одному ответу в каждой строке.','Әр жолдан бір жауап таңда.')} · ${a.filter(k=>k>=0).length} / 2</p>`
  const text=q.kind==='match'?matchHint+q.rows.map((r,i)=>`<div role="group" aria-labelledby="row${i}"><b id="row${i}">${safe(r)}</b>${options(i)}</div>`).join(''):(q.kind==='multi'?`<p id="multiHint" role="status">${hint} · ${a.length} / 3</p>`:'')+options(null)
  const count=Object.values(answers).filter(answered).length
- root.innerHTML='<article id="quiz"><nav><b>'+names()[q.subject]+'</b><time id="left" role="timer" aria-label="'+t('Осталось времени','Қалған уақыт')+'"></time></nav><progress aria-label="'+t('Заданий с ответом','Жауап берілген тапсырмалар')+'" value="'+count+'" max="'+items.length+'"></progress>'+subjectLinks(items,answers)+'<select aria-label="'+t('Перейти к заданию','Тапсырмаға өту')+'" onchange="goToQuestion(this.selectedIndex)">'+items.map((v,i)=>'<option '+(i===screen?'selected':'')+'>'+t('Задание ','Тапсырма ')+(i+1)+(answered(answers[i])?' ✓':'')+'</option>').join('')+'</select>'+(count<items.length?'<button id="nextBlank" onclick="nextBlank()">'+t('К пропущенному заданию','Жауап берілмеген тапсырмаға өту')+' · '+(items.length-count)+'</button>':'')+'<p style="white-space:pre-wrap">'+safe(q.context||'')+'</p><h2 tabindex="-1" style="white-space:pre-wrap;overflow-wrap:anywhere">'+safe(q.text)+'</h2>'+text+'<nav><button onclick="goToQuestion(screen-1)" '+(!screen?'disabled':'')+'>'+t('Назад','Артқа')+'</button><button class="go" onclick="goToQuestion(screen+1)" '+(screen===items.length-1?'disabled':'')+'>'+t('Далее','Келесі')+' →</button></nav><button class="wide" onclick="submitPaper(false)">'+t('Завершить','Аяқтау')+' · '+count+' / '+items.length+'</button></article>'
+ root.innerHTML='<div class="examLayout"><article id="quiz"><nav><b>'+names()[q.subject]+'</b><time id="left" role="timer" aria-label="'+t('Осталось времени','Қалған уақыт')+'"></time></nav><progress aria-label="'+t('Заданий с ответом','Жауап берілген тапсырмалар')+'" value="'+count+'" max="'+items.length+'"></progress>'+subjectLinks(items,answers)+'<select aria-label="'+t('Перейти к заданию','Тапсырмаға өту')+'" onchange="goToQuestion(this.selectedIndex)">'+items.map((v,i)=>'<option '+(i===screen?'selected':'')+'>'+t('Задание ','Тапсырма ')+(i+1)+(answered(answers[i])?' ✓':'')+'</option>').join('')+'</select>'+(count<items.length?'<button id="nextBlank" onclick="nextBlank()">'+t('К пропущенному заданию','Жауап берілмеген тапсырмаға өту')+' · '+(items.length-count)+'</button>':'')+'<p style="white-space:pre-wrap">'+safe(q.context||'')+'</p><h2 tabindex="-1" style="white-space:pre-wrap;overflow-wrap:anywhere">'+safe(q.text)+'</h2>'+text+'<nav><button onclick="goToQuestion(screen-1)" '+(!screen?'disabled':'')+'>'+t('Назад','Артқа')+'</button><button class="go" onclick="'+(screen===items.length-1?'submitPaper(false)':'goToQuestion(screen+1)')+'">'+(screen===items.length-1?t('Сдать пробник','Сынақты тапсыру'):t('Далее','Келесі'))+' →</button></nav><button class="wide" id="finishExam" onclick="submitPaper(false)">'+t('Завершить','Аяқтау')+' · '+count+' / '+items.length+'</button></article>'+examRail(items,answers,count)+'</div>'
+ root.querySelector('#quiz h2').insertAdjacentHTML('beforebegin',`<div class="qLabel">${t('Задание','Тапсырма')} ${screen+1} / ${items.length}</div>`)
+ root.querySelectorAll('.answer').forEach((el,i)=>el.dataset.letter='ABCDEF'[i%q.options.length])
  const contentLang=questionLanguage(q.subject,document.documentElement.lang)
  for(const node of root.querySelectorAll('#quiz > p:not([role]), #quiz h2, #quiz [role=group], #quiz .answer')){
   node.lang=contentLang
  }
  countdown()
 }
-async function submitPaper(expired){
- const left=sessionPaper.items.length-Object.values(sessionPaper.answers).filter(answered).length
- if(finishing||(!expired&&!confirm((left?t('Без ответа осталось заданий: ','Жауап берілмеген тапсырмалар саны: ')+left+'. ':'')+t('Завершить тест? Изменить ответы будет нельзя.','Тестті аяқтайсыз ба? Жауаптарды өзгерте алмайсыз.'))))return
+async function submitPaper(expired=false,confirmed=false){
+ if(!sessionPaper||finishing)return
+ const paper=sessionPaper
+ const left=paper.items.length-Object.values(paper.answers).filter(answered).length
+ let box=document.querySelector('#submitBox')
+ if(!box){
+  box=document.createElement('dialog')
+  box.id='submitBox'
+  box.setAttribute('aria-labelledby','submitTitle')
+  root.append(box)
+  box.oncancel=e=>{if(finishing||expired)e.preventDefault()}
+  box.showModal()
+ }
+ if(!confirmed){
+  box.innerHTML=`<h2 id="submitTitle">${t('Сдать пробник?','Сынақты тапсырасыз ба?')}</h2>
+   <p>${t('Отвечено','Жауап берілді')} · ${paper.items.length-left} / ${paper.items.length}</p>
+   <p>${left?t('Без ответа','Жауапсыз')+' · '+left+'. ':''}${t('После сдачи изменить ответы нельзя.','Тапсырғаннан кейін жауаптарды өзгерту мүмкін емес.')}</p>
+   <button class="go wide" id="confirmFinish">${t('Сдать и узнать результат','Тапсыру және нәтижені көру')}</button>
+   <button class="wide" id="cancelFinish">${t('Вернуться к заданиям','Тапсырмаларға оралу')}</button>`
+  box.querySelector('#cancelFinish').onclick=()=>box.remove()
+  box.querySelector('#confirmFinish').onclick=()=>submitPaper(false,true)
+  box.querySelector('#cancelFinish').focus()
+  box.onclose=()=>box.remove()
+  return
+ }
  finishing=true
- await pending
+ ++saveRevision
+ clearInterval(timer)
+ box.oncancel=e=>e.preventDefault()
+ box.innerHTML=`<h2 id="submitTitle" role="status">${t('Проверяем ответы…','Жауаптарды тексеріп жатырмыз…')}</h2>`
  try{
-  const result=await api('finish',{id:sessionPaper.id,answers:sessionPaper.answers})
-  clearInterval(timer);sessionPaper=null
+  // Finish includes the entire selection. The server ignores saves after grading.
+  const result=await api('finish',{id:paper.id,answers:paper.answers})
+  if(result.score==null||!result.sections)throw Error(t('Сервер не вернул результат','Сервер нәтижені қайтармады'))
+  box.remove()
   document.querySelector('#status').textContent=''
   reportCard(result)
- }catch(e){clearInterval(timer);finishing=false;message(e)}
+  sessionPaper=null
+ }catch(e){
+  if(!box.isConnected){root.append(box);box.showModal()}
+  box.innerHTML=`<h2 id="submitTitle">${t('Сдача не подтверждена','Тапсыру расталмады')}</h2><p role="alert">${safe(e.message)}</p>
+   <p>${t('Ответы остались в этой вкладке. Повтори отправку, не закрывая её.','Жауаптар осы қойындыда сақталды. Оны жаппай қайта жібер.')}</p>
+   <button class="go wide" id="retryFinish">${t('Отправить ещё раз','Қайта жіберу')}</button>`
+  box.querySelector('button').onclick=()=>{finishing=false;submitPaper(expired,true)}
+  box.querySelector('button').focus()
+ }
 }
 
 function reportCard(run){
@@ -148,15 +196,15 @@ function reportCard(run){
  kk=lang==='kk'
  document.documentElement.lang=lang
  const weak=sections.filter(x=>x.earned<x.max).sort((a,b)=>a.earned/a.max-b.earned/b.max)
- root.innerHTML=`<article><b>${max===140?t('Результат пробника','Сынақ нәтижесі'):max===5?t('Результат мини-теста','Шағын тест нәтижесі'):t('Результат тренировки','Жаттығу нәтижесі')}</b><h1 id="resultScore" tabindex="-1">${score} / ${max}</h1>
+ root.innerHTML=`<article class="results"><div><b>${max===140?t('Результат пробника','Сынақ нәтижесі'):max===5?t('Результат мини-теста','Шағын тест нәтижесі'):t('Результат тренировки','Жаттығу нәтижесі')}</b><h1 id="resultScore" tabindex="-1">${score} / ${max}</h1>
  ${sections.map(x=>`<p>${names()[x.subject]} · ${x.earned} / ${x.max}</p><progress aria-label="${safe(names()[x.subject])}" max="${x.max}" value="${x.earned}"></progress>`).join('')}
  <h3>${weak.length?t('С чего начать повторение','Қайталауды неден бастау керек'):t('Максимальный балл','Ең жоғары балл')}</h3>
  ${weak.length?`<p id="studyPlan">${t('Начни с предмета, где доля набранных баллов ниже всего.','Ең аз балл пайызын жинаған пәннен баста.')} <strong>${safe(names()[weak[0].subject])}</strong> · ${Math.round(100*weak[0].earned/weak[0].max)}%. ${t('Разбери одну ошибку, запиши правило и завтра реши похожее задание без подсказок.','Бір қатені талдап, ережені жаз. Ертең ұқсас тапсырманы көмексіз орында.')}</p>`:''}
- ${errorsPanel(run)}
  <ol>${weak.map(x=>`<li>${names()[x.subject]} · ${t('потеряно баллов','жоғалтқан балл')} — ${x.max-x.earned}</li>`).join('')}</ol>
- <button class="go wide" onclick="cabinet()">${t('Мои пробники','Сынақтарым')}</button></article>`
+ <button class="go wide" onclick="cabinet()">${t('Мои пробники','Сынақтарым')}</button></div>${errorsPanel(run)}</article>`
  bindReview(run)
- root.querySelector('#resultScore').focus()
+ window.scrollTo(0,0)
+ root.querySelector('#resultScore').focus({preventScroll:true})
 }
 function enter(mode='signup'){history.pushState(null,'','/account/'+(mode==='login'?'?login':''));cabinet(mode)}
 function landing(){history.pushState(null,'','/');home()}
@@ -277,8 +325,10 @@ async function launch(action,id){
   kk=r.lang==='kk'
   document.documentElement.lang=r.lang
   sessionPaper={...r,delta:r.now-Date.now()}
-  screen=Math.max(0,r.items.findIndex((_,i)=>!r.answers[i]?.length||r.answers[i].includes(-1)))
+  screen=r.items.findIndex((_,i)=>!answered(r.answers[i]))
+  if(screen<0)screen=r.items.length-1
   finishing=false;clearInterval(timer);timer=setInterval(countdown,1000);paint()
+  window.scrollTo(0,0)
  }catch(e){message(e)}
 }
 if(typeof window!=='undefined')window.onpopstate=()=>location.reload()
@@ -314,14 +364,14 @@ function packPanel(){
  <p>${t('На каждый вариант даётся 240 минут. После старта время идёт даже при закрытой вкладке.','Әр нұсқаға 240 минут беріледі. Бастағаннан кейін қойындыны жапсаңыз да, уақыт жүре береді.')}</p>
  ${selected.map(v=>examButton(v)).join('')}
  ${selected.length<plan?`<small>${t('В подготовке','Дайындалып жатыр')} · ${plan-selected.length}</small>`:''}
- ${tests.length>plan?`<details><summary>${t('Другие варианты','Басқа нұсқалар')}</summary>${tests.slice(plan).map(v=>examButton(v,true)).join('')}</details>`:''}`
+ ${tests.length>plan?`<details><summary>${t('Другие варианты','Басқа нұсқалар')} · ${tests.length-plan}</summary>${tests.slice(plan).map(v=>examButton(v,true)).join('')}</details>`:''}`
 }
 
 function routes(){
  return [
   [3,'2 490',t('Старт','Бастау'),t('Найди пробелы и реши задания с ошибками ещё раз.','Біліміңдегі олқылықтарды тауып, қателеріңді түзет.')],
   [5,'3 790',t('Наставник','Тәлімгер'),t('Всё из «Старта» и подсказки ИИ-учителя после сдачи.','«Бастау» мүмкіндіктері және сынақтан кейін ЖИ көмегі.')],
-  [10,'6 990',t('Марафон','Марафон'),t('Все возможности наставника и длинная серия пробников. Пока готово 5 из 10.','Тәлімгер көмегі және ұзақ сынақтар сериясы. Әзірге 10 нұсқаның 5-еуі дайын.')]
+  [10,'6 990',t('Марафон','Марафон'),t('Все возможности наставника и длинная серия пробников. Доступное количество для твоего профиля указано в кабинете.','Тәлімгер көмегі және ұзақ сынақтар сериясы. Бейініңе қолжетімді нұсқа саны кабинетте көрсетілген.')]
  ]
 }
 function routeCards(){
@@ -333,7 +383,8 @@ function errorsPanel(run){
  if(!run.missed?.length)return ''
  const list=run.missed
  const count=list.filter(x=>x.skipped).length
- return `<div class="coach"><h3>${t('Тетрадь ошибок','Қате дәптері')}</h3>
+ return `<div class="coach mentorCard"><h3>✦ ${t('ИИ-ментор','ЖИ-тәлімгер')}</h3>
+ <p>${run.ai?t('Открой задание и попроси подсказку или объяснение. Можно сразу разобрать свой ответ.','Тапсырманы ашып, кеңес немесе түсіндірме сұра. Жауабыңды бірден талдауға болады.'):t('ИИ сейчас недоступен. Можно проверить ответ повторно.','ЖИ қазір қолжетімсіз. Жауапты қайта тексеруге болады.')}</p>
  <p>${t('С потерей баллов','Балл жоғалтқан') } · ${list.length-count} &nbsp; ${t('Пропущено','Өткізілгені')} · ${count}</p>
  <label for="reviewFilter">${t('Что разобрать','Нені талдаймыз')}</label>
  <select id="reviewFilter"><option value="all">${t('Все задания для повторения','Қайталауға арналған барлық тапсырмалар')}</option>
@@ -345,7 +396,7 @@ function bindReview(run){
  if(!filter)return
  const area=root.querySelector('#reviewArea')
  let revision=0
- async function show(pos){
+ async function show(pos,focusQuestion=false){
   const token=++revision
   const list=run.missed.filter(x=>filter.value==='all'||x.subject===Number(filter.value)).sort((a,b)=>Number(a.skipped)-Number(b.skipped))
   const {i,subject}=list[pos],payload={id:run.id,i}
@@ -357,20 +408,41 @@ function bindReview(run){
    area.innerHTML=`<nav><button id="prevErr" ${pos?'':'disabled'} aria-label="${t('Назад','Артқа')}">←</button><b>${pos+1} / ${list.length}</b><button id="nextErr" ${pos+1<list.length?'':'disabled'} aria-label="${t('Дальше','Келесі')}">→</button></nav>
    <small>№${i+1} · ${names()[subject]} · ${q.earned}/${q.max}</small>
    <div lang="${questionLanguage(subject,run.lang)}">${q.context?`<details><summary>${t('Текст задания','Тапсырма мәтіні')}</summary><p>${safe(q.context)}</p></details>`:''}
-   <h4>${safe(q.text)}</h4>
+   <h4 tabindex="-1">${safe(q.text)}</h4>
    ${(q.rows?.length?q.rows:['']).map((row,j)=>`<fieldset><legend>${safe(row)||t('Попробуй снова','Қайта орында')}</legend>${q.options.map((o,k)=>`<label><input type="${q.kind==='multi'?'checkbox':'radio'}" name="retry${j}" value="${k}"> ${label(k)}</label>`).join('')}</fieldset>`).join('')}</div>
    <p>${t('В тесте выбрано','Сынақтағы жауабың')} · ${q.previous.map(label).join(' / ')||'—'}</p>
    <button id="retryCheck">${t('Проверить ещё раз','Қайта тексеру')}</button>
    ${q.ai?`<button id="askHint">✦ ${t('Подсказка ИИ','ЖИ кеңесі')}</button><button id="askWhy">${t('Объяснить с ИИ','ЖИ түсіндірмесі')}</button>`:''}
    <p role="status" id="feedback"></p><small>${t('Повторение не меняет балл.','Қайталау балды өзгертпейді.')}</small>`
    const el=id=>area.querySelector('#'+id)
-   el('prevErr').onclick=()=>show(pos-1)
-   el('nextErr').onclick=()=>show(pos+1)
+   el('prevErr').onclick=()=>show(pos-1,true)
+   el('nextErr').onclick=()=>show(pos+1,true)
+   if(focusQuestion)area.querySelector("h4").focus()
    const feedback=el('feedback')
+   if(q.ai){
+    const actions=document.createElement('div')
+    actions.className='mentorActions'
+    actions.append(el('askHint'),el('askWhy'))
+    area.querySelector('fieldset').before(actions,feedback)
+    feedback.lang=run.lang
+   }
+   // A result belongs only to the selection that was checked.
+   area.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+    feedback.textContent=''
+   }))
    const ask=async mode=>{
+    if(mode)area.querySelector('.mentorActions').after(feedback)
+    else el('retryCheck').after(feedback)
     const choice=Array.from(area.querySelectorAll('input:checked'),a=>Number(a.value))
-    if(!choice.length||q.kind==='match'&&choice.length!==2||choice.length>3){
-     feedback.textContent=t('Выбери ответ для проверки.','Тексеру үшін жауап таңда.');return
+    if((!choice.length&&!mode)||q.kind==='match'&&choice.length===1||choice.length>3){
+     feedback.textContent=q.kind==='match'
+      ?t('Выбери по одному ответу в каждой строке.','Әр жолдан бір жауап таңда.')
+      :choice.length>3?t('Выбери не больше трёх ответов.','Үш жауаптан артық таңдама.')
+      :t('Выбери ответ для проверки.','Тексеру үшін жауап таңда.')
+     const missing=[...area.querySelectorAll('fieldset')].find(row=>!row.querySelector('input:checked'))
+     const target=missing?.querySelector('input')??area.querySelector('input:checked')
+     target?.focus()
+     return
     }
     const controls=area.querySelectorAll('input,#retryCheck,#askHint,#askWhy')
     controls.forEach(c=>c.disabled=true)
@@ -379,14 +451,25 @@ function bindReview(run){
      const r=await api(mode?'mentor':'retry',{...payload,choice,mode})
      feedback.textContent=mode?t('ИИ может ошибаться. ','ЖИ қателесуі мүмкін. ')+r.message:
        (r.earned===r.max?t('Верно!','Дұрыс!'):t('Попробуй ещё раз','Қайта байқап көр'))+' · '+r.earned+'/'+r.max+' '+r.explanation
-    }catch{feedback.textContent=t('Не удалось получить ответ. Попробуй позже.','Жауап алынбады. Кейінірек қайтала.')}
+    }catch(e){feedback.textContent=e.message}
     finally{controls.forEach(c=>c.disabled=false)}
    }
    el('retryCheck').onclick=()=>ask('')
    if(q.ai){el('askHint').onclick=()=>ask('hint');el('askWhy').onclick=()=>ask('why')}
-  }catch(e){if(token===revision)area.textContent=e.message}
+  }catch(e){
+   if(token!==revision)return
+   const message=document.createElement('p')
+   message.setAttribute('role','alert')
+   message.textContent=t('Не удалось загрузить разбор.','Талдауды жүктеу мүмкін болмады.')
+   const retry=document.createElement('button')
+   retry.id='reloadReview'
+   retry.textContent=t('Загрузить ещё раз','Қайта жүктеу')
+   retry.onclick=()=>show(pos,true)
+   area.replaceChildren(message,retry)
+   retry.focus()
+  }
  }
  filter.onchange=()=>show(0)
- area.innerHTML=`<button id="openReview">${t('Разобрать задания','Тапсырмаларды талдау')} →</button>`
- area.querySelector('button').onclick=()=>show(0)
+ area.innerHTML=`<button id="openReview">${run.ai?t('Открыть разбор с ИИ','ЖИ талдауын ашу'):t('Разобрать задания','Тапсырмаларды талдау')} →</button>`
+ area.querySelector('button').onclick=()=>show(0,true)
 }

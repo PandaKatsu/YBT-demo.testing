@@ -71,7 +71,7 @@ async function api(req,res,act,b){
   const score=sections.reduce((a,s)=>a+s.earned,0)
   if(r.score===null)run('UPDATE runs SET score=? WHERE id=?',score,r.id)
   const missed=qs.flatMap((q,i)=>points(q,answers[i])<(q.kind==='single'?1:2)?[{i,subject:q.subject,skipped:!answers[i]?.length||answers[i].includes(-1)}]:[])
-  return {id:r.id,missed,sections,score,lang:r.lang,max:full(r.variant)?140:sprint(r.variant)?5:10}
+  return {id:r.id,ai:ready(),missed,sections,score,lang:r.lang,max:full(r.variant)?140:sprint(r.variant)?5:10}
  }
  if(act==='me'){
   for(const r of db.prepare('SELECT * FROM runs WHERE login=? AND score IS NULL AND deadline<=?').all(user,now))result(r)
@@ -97,8 +97,9 @@ async function api(req,res,act,b){
    const {text,kind,rows,subject,options,context}=q
    return {text,kind,rows,subject,options,context,previous,max,earned:points(q,previous),ai:ready()}
   }
-  const a=b.choice
-  need(Array.isArray(a)&&a.every(k=>Number.isInteger(k)&&k>=0&&k<q.options.length)&&
+  const useOriginal=act==='mentor'&&Array.isArray(b.choice)&&!b.choice.length
+  const a=useOriginal?previous.filter(i=>i>=0):b.choice
+  need(useOriginal||Array.isArray(a)&&a.every(k=>Number.isInteger(k)&&k>=0&&k<q.options.length)&&
     (q.kind==='match'?a.length===2:a.length>=1&&a.length<=(q.kind==='multi'?3:1)&&new Set(a).size===a.length))
   if(act==='retry')return {earned:points(q,a),max,explanation:q.explanation||''}
   const k='mentor:'+user
@@ -137,8 +138,8 @@ createServer(async(req,res)=>{
    res.end(JSON.stringify(await api(req,res,path.slice(5),JSON.parse(data))))
   }else{
    const p=path==='/'||['/account','/account/','/account/index.html','/trial.html'].includes(path)?'/index.html':path==='/start/'?'/start/index.html':path
-   need(['/index.html','/start/index.html','/format.js','/catalog.js','/app.js','/account.js'].includes(p),'404',404)
-   res.setHeader('Content-Type',p.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8')
+   need(['/index.html','/start/index.html','/studio.css','/format.js','/catalog.js','/app.js','/account.js'].includes(p),'404',404)
+   res.setHeader('Content-Type',p.endsWith('.css')?'text/css; charset=utf-8':p.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8')
    res.end(readFileSync('public'+p))
   }
  }catch(e){res.statusCode=e.status||500;res.end(JSON.stringify({error:e.status?e.message:'Ошибка запроса'}))}

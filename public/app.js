@@ -68,7 +68,7 @@ active=false
 let review
 try{review=await api('demo',{profile:pair,lang:kk?'kk':'ru',answers:Object.fromEntries(items.map((x,i)=>[x.id,answers[i]??null]))})}catch(e){message(e);return}
 const weak=items.filter((x,i)=>!review[i].correct).map(x=>names()[x.id])
-root.innerHTML=`<article id="quiz"><b>${t('Результат демо','Демо нәтижесі')}</b><h1>${items.filter((x,i)=>review[i].correct).length} / 5</h1><p>${weak.length?t('Повтори','Қайтала')+' · '+weak.join(' · '):t('Все ответы верны','Барлық жауап дұрыс')}</p>${items.map((x,i)=>`<details ${!review[i].correct?'open':''}><summary>${review[i].correct?'✓':'×'} &nbsp; ${names()[x.id]}</summary>${x.q}<p>${t('Ваш ответ','Жауабыңыз')} — ${answers[i]||t('пропущено','жауап жоқ')}</p><p>${safe(review[i].why)}</p></details>`).join('')}<button class="go wide" onclick="home()">${t('К выбору профиля','Бағытты таңдау')}</button></article>`
+root.innerHTML=`<article id="quiz"><b>${t('Результат демо','Демо нәтижесі')}</b><p>${t('ИИ-ментор помогает разобрать ошибки после полного пробника в кабинете.','ЖИ тәлімгері толық сынақтан кейін жеке кабинетте қателерді талдауға көмектеседі.')}</p><h1>${items.filter((x,i)=>review[i].correct).length} / 5</h1><p>${weak.length?t('Повтори','Қайтала')+' · '+weak.join(' · '):t('Все ответы верны','Барлық жауап дұрыс')}</p>${items.map((x,i)=>`<details ${!review[i].correct?'open':''}><summary>${review[i].correct?'✓':'×'} &nbsp; ${names()[x.id]}</summary>${x.q}<p>${t('Ваш ответ','Жауабыңыз')} — ${answers[i]||t('пропущено','жауап жоқ')}</p><p>${safe(review[i].why)}</p></details>`).join('')}<button class="go wide" onclick="home()">${t('К выбору профиля','Бағытты таңдау')}</button></article>`
 scrollTo(0,0)}
 if(typeof location==='undefined')home()
 else{
