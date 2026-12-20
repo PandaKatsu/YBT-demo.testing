@@ -16,13 +16,28 @@ api=async(_,b)=>sample(b.profile,b.lang,b.answers)
   }
   await finish();assert(root.innerHTML.includes(' / 5'));assert.equal(kk,k)
   student={runs:[],lang:k?'kk':'ru',tests:[]}
-  for(plan of [3,5,10])assert(packPanel().includes('0 / '+plan))
+  student.available=8
+  assert(/data-size="10"[^>]*disabled/.test(packPanel()))
+  for(plan of [3,5,10]){
+   student.pack={size:plan,remaining:2}
+   assert(packPanel().includes('2 / '+plan))
+  }
  }
 })()`,{sample:demo,document:{querySelector:id=>dom[id]??={},documentElement:{}},scrollTo(){},setInterval(){},assert})
 for(let p=0;p<12;p++)for(const l of ['ru','kk']){
  const data=inventory(p,l)
+ assert(data.tests.length>=(p<=9?8:7))
  for(const v of data.tests){
  const qs=paper(v,l,p)
+ assert.equal(qs.length,120)
+ assert.deepEqual(qs.map(q=>q.subject),[0,2,1,...profiles[p]].flatMap((s,i)=>Array([20,10,10,40,40][i]).fill(s)))
+ qs.forEach((q,i)=>{
+  const slot=i%40
+  const kind=i<40||slot<30?'single':slot<35?'match':'multi'
+  assert.equal(q.kind,kind)
+  assert.equal(q.options.length,kind==='multi'?6:4)
+  if(kind==='match')assert.equal(q.rows.length,2)
+ })
  assert.equal(qs.reduce((a,q)=>a+points(q,q.key),0),140)
  }
 }

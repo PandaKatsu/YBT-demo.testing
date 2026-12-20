@@ -201,7 +201,8 @@ function reportCard(run){
  <h3>${weak.length?t('С чего начать повторение','Қайталауды неден бастау керек'):t('Максимальный балл','Ең жоғары балл')}</h3>
  ${weak.length?`<p id="studyPlan">${t('Начни с предмета, где доля набранных баллов ниже всего.','Ең аз балл пайызын жинаған пәннен баста.')} <strong>${safe(names()[weak[0].subject])}</strong> · ${Math.round(100*weak[0].earned/weak[0].max)}%. ${t('Разбери одну ошибку, запиши правило и завтра реши похожее задание без подсказок.','Бір қатені талдап, ережені жаз. Ертең ұқсас тапсырманы көмексіз орында.')}</p>`:''}
  <ol>${weak.map(x=>`<li>${names()[x.subject]} · ${t('потеряно баллов','жоғалтқан балл')} — ${x.max-x.earned}</li>`).join('')}</ol>
- <button class="go wide" onclick="cabinet()">${t('Мои пробники','Сынақтарым')}</button></div>${errorsPanel(run)}</article>`
+ <button class="go wide" onclick="cabinet()">${t('Мои пробники','Сынақтарым')}</button>${analysisPanel(run)}</div>${errorsPanel(run)}</article>`
+ bindStudy()
  bindReview(run)
  window.scrollTo(0,0)
  root.querySelector('#resultScore').focus({preventScroll:true})
@@ -278,14 +279,17 @@ async function cabinet(mode){
     (filter==='current'&&r.profile===pair&&r.lang===student.lang)
   )).map(r=>`<button class="answer" onclick="launch('open',${r.id})">${isExam(r.variant)?t('ЕНТ','ҰБТ')+' №'+serial(r.variant)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):isShort(r.variant)?t('Мини-тест','Шағын тест')+' №'+(r.variant-40)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):names()[1]+' №'+r.variant} · ${r.lang.toUpperCase()} · ${done?r.score+' / '+(isExam(r.variant)?140:isShort(r.variant)?5:10):t('Продолжить','Жалғастыру')}<br><small>${new Date(r.deadline-(isExam(r.variant)?240:isShort(r.variant)?10:20)*60000).toLocaleString(kk?'kk-KZ':'ru-RU')}</small></button>`).join('')
   root.innerHTML=`<article id="dash"><nav><b>${safe(student.login)}</b><button onclick="logout()">${t('Выйти','Шығу')}</button></nav>
- <h2>${safe(student.name)}</h2><p>${pairs[pair].map(i=>names()[i]).join(' + ')} · ${kk?'Қазақша':'Русский'}</p>
+ <h2>${safe(student.name)}</h2><b id="membership">${student.pack?t('Пакет','Пакет')+' · '+routes().find(r=>r[0]===student.pack.size)[2]+' · '+student.pack.remaining+' / '+student.pack.size:t('Пакет не выбран','Пакет таңдалмаған')}</b><p>${pairs[pair].map(i=>names()[i]).join(' + ')} · ${kk?'Қазақша':'Русский'}</p>
  <div class="figures"><div>${examScores.length}<small>${t('Сдано ЕНТ','ҰБТ аяқталды')}</small></div><div>${runs.filter(r=>r.score===null).length}<small>${t('В процессе','Басталған')}</small></div><div><span id="bestScore">${examScores.length?Math.max(...examScores)+' / 140':'—'}</span><small>${t('Лучший балл ЕНТ','ҰБТ бойынша үздік балл')}</small></div></div>
  ${runs.some(r=>r.score!==null)?`<button id="jumpHistory" aria-controls="historyHeading">${t('К результатам','Нәтижелерге өту')} ↓</button>`:''}
  <button onclick="profileForm('edit')">${t('Изменить профиль','Профильді өзгерту')}</button>
  <button onclick="landing()">${t('Главная','Басты бет')}</button>
  ${list(false)?'<h3>'+t('В процессе','Аяқталмаған')+'</h3>'+list(false):''}
- <h2>${t('Мои тесты','Тесттерім')}</h2>
+ <h2>${t('Мои пробники','Сынақтарым')}</h2>
  <div id="packs">${packPanel()}</div>
+ <h2>${t('Аналитика','Талдау')}</h2>
+ ${examScores.length?`<button id="lastAnalysis" onclick="launch('open',${runs.find(r=>isExam(r.variant)&&r.score!==null).id})">${t('Разобрать последний пробник','Соңғы сынақты талдау')} →</button>`:t('Появится после первого пробника','Алғашқы сынақтан кейін шығады')}
+ ${studyBox()}
  <h2 id="historyHeading" tabindex="-1" style="scroll-margin-top:5rem">${t('История результатов','Нәтижелер тарихы')}</h2>
  ${runs.some(r=>r.score!==null)?`<label for="historyFilter">${t('Показать результаты','Нәтижелерді көрсету')}</label>
  <select id="historyFilter" aria-controls="resultsList">
@@ -297,6 +301,7 @@ async function cabinet(mode){
  ${runs.some(r=>r.score!==null&&!isExam(r.variant))?`<option value="practice">${t('Тренировки и мини-тесты','Жаттығулар мен шағын тесттер')}</option>`:''}
  </select><button type="button" id="clearHistoryFilter" hidden>${t('Сбросить фильтр','Сүзгіні алып тастау')}</button>`:''}
  <p id="historyCount" role="status"></p><div id="resultsList">${list(true)||t('Здесь появятся завершённые тесты.','Аяқталған тесттер осында көрсетіледі.')}</div></article>`
+ bindStudy()
  const historyFilter=document.querySelector('#historyFilter')
  if(historyFilter){
   document.querySelector('#jumpHistory').onclick=()=>{
@@ -341,38 +346,49 @@ if(typeof window!=='undefined')window.onpopstate=()=>location.reload()
 const isShort=v=>v>=41&&v<=50
 const isExam=v=>v===0||v>=101
 const serial=v=>v===0?1:v-100
-function selectPack(size){
- if(![3,5,10].includes(size))return
- plan=size
- const panel=document.getElementById('packs')
- panel.innerHTML=packPanel()
- panel.querySelector('.tabs [aria-pressed=true]').focus({preventScroll:true})
-}
-function examButton(v,extra=false){
-   const last=student.runs.find(r=>r.profile===pair&&r.lang===student.lang&&r.variant===v)
-   const state=!last?t('Начать','Бастау'):last.score===null?(last.deadline>Date.now()?t('Вернуться к тесту','Сынаққа оралу'):t('Узнать результат','Нәтижені көру')):last.score+'/140 · '+t('Пройти снова','Қайта тапсыру')
-   const action=last&&last.score===null?"launch('open',"+last.id+")":"launch('begin',"+v+")"
-   return `<button class="${extra?'extra-exam':'go'} wide" onclick="${action}">${t('ЕНТ','ҰБТ')} №${serial(v)} · ${state} →</button>`
-
+async function choosePack(size){
+ try{await api('pack',{size});await cabinet()}catch(e){message(e)}
 }
 function packPanel(){
- const tests=student.tests
- const selected=tests.slice(0,plan)
- const available=n=>n>tests.length?t('Сейчас доступны '+tests.length+' из '+n,n+' нұсқаның '+tests.length+'-і қолжетімді'):''
- const [,price,title,desc]=routes().find(r=>r[0]===plan)
- const completed=selected.filter(v=>student.runs.some(r=>r.profile===pair&&r.lang===student.lang&&r.variant===v&&r.score!==null)).length
- return `<b>${t('Полные пробники','Толық сынақтар')} · ${t('120 заданий, 140 баллов','120 тапсырма, 140 балл')}</b>
- <p>${t('Выбери размер пакета. Варианты можно проходить в любом порядке.','Пакет көлемін таңда. Нұсқаларды кез келген ретпен тапсыруға болады.')}</p>
- <div class="tabs">${[3,5,10].map(n=>`<button aria-pressed="${n===plan}" class="${n===plan?'on':''}" onclick="selectPack(${n})">${n} ${t(n===3?'теста':'тестов','тест')}${available(n)?`<small style="display:block;font-size:12px;line-height:1.4">${available(n)}</small>`:''}</button>`).join('')}</div>
- <div class="coach"><b>${title} · ${price} ₸</b><p>${desc}</p><small>${t("Цена после запуска. Сейчас демо без оплаты.","Іске қосылғаннан кейінгі баға. Қазір төлемсіз демо.")}</small></div>
- <p role="status">${t('Полных вариантов доступно','Қолжетімді толық нұсқа')} ${selected.length} / ${plan} · ${t('Завершено','Аяқталғаны')} ${completed}</p>
- <progress aria-label="${t("Пройдено тестов","Аяқталған тесттер")}" value="${completed}" max="${plan}"></progress>
- <p>${t('На каждый вариант даётся 240 минут. После старта время идёт даже при закрытой вкладке.','Әр нұсқаға 240 минут беріледі. Бастағаннан кейін қойындыны жапсаңыз да, уақыт жүре береді.')}</p>
- ${selected.map(v=>examButton(v)).join('')}
- ${selected.length<plan?`<small>${t('В подготовке','Дайындалып жатыр')} · ${plan-selected.length}</small>`:''}
- ${tests.length>plan?`<details><summary>${t('Другие варианты','Басқа нұсқалар')} · ${tests.length-plan}</summary>${tests.slice(plan).map(v=>examButton(v,true)).join('')}</details>`:''}`
+ const {pack,available,runs}=student
+ const active=runs.find(r=>isExam(r.variant)&&r.score===null)
+ if(active)return `<p>${t("Новый пробник откроется после завершения текущего.","Жаңа сынақ ағымдағы сынақ аяқталған соң ашылады.")}</p>`
+ if(pack?.remaining)return `<div class="coach"><strong role="status">${t('Осталось','Қалды')} · ${pack.remaining} / ${pack.size}</strong>
+ <p>${t('120 заданий · 140 баллов · 240 минут. Таймер не останавливается при выходе. Вариант выбирается случайно, пересдачи нет.','120 тапсырма · 140 балл · 240 минут. Шыққанда уақыт тоқтамайды. Нұсқа кездейсоқ таңдалады, қайта тапсыруға болмайды.')}</p>
+ ${available?'<button class="go wide" onclick="launch(\'begin\')">'+t('Начать пробник','Сынақты бастау')+' →</button>':t('Новых вариантов для профиля пока нет. Остаток сохранён.','Бұл бейінде жаңа нұсқалар жоқ. Қалдық сақталды.')}</div>`
+ return `<p>${t('Выбери пакет. Сейчас без оплаты. Новых вариантов по профилю','Пакет таңдаңыз. Қазір тегін. Бейін бойынша жаңа нұсқалар')} · ${available}</p>
+ <div class="bundle">${routes().map(([n,price,title])=>`<button data-size="${n}" onclick="choosePack(${n})" ${n>available?'disabled':''}><b>${title}</b><br>${n} ${t(n===3?'пробника':'пробников','сынақ')}<br><small>${n>available?t('Недостаточно вариантов','Нұсқалар жеткіліксіз'):t('Выбрать','Таңдау')}</small></button>`).join('')}</div>`
 }
-
+function studyBox(){
+ return `<section class="studyBox" id="study"><h3>${t('Обучение','Оқу')}</h3>
+ <form id="lookup"><label for="term">${t('Поиск по учебникам Казахстана','Қазақстан оқулықтарынан іздеу')}</label>
+ <div><input id="term" required minlength="2" maxlength="90" placeholder="${t('Тригонометрические уравнения','Тригонометриялық теңдеулер')}"><button>${t('Найти','Іздеу')}</button></div></form>
+ <div id="hits" aria-live="polite"></div></section>`
+}
+function bindStudy(){
+ const form=root.querySelector('#lookup'),hits=root.querySelector('#hits'),input=root.querySelector('#term')
+ let seq=0
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const ticket=++seq
+  hits.textContent=t('Ищем…','Іздеу…')
+  try{
+   const data=await api('lessons',{query:input.value})
+   if(seq!==ticket)return
+   if(data.offline){hits.textContent=t('Индекс учебников временно недоступен','Оқулықтар индексі уақытша қолжетімсіз');return}
+   hits.innerHTML=data.hits.map(h=>`<details><summary>${safe(h.title)} · ${safe(h.section)} PDF ${h.page} · ${t('Читать фрагмент','Үзіндіні оқу')}</summary><p>${safe(h.excerpt)}</p></details>`).join('')||t('Совпадений нет. Попробуй одно ключевое слово.','Сәйкестік жоқ. Бір кілт сөз енгізіңіз.')
+  }catch(e){hits.textContent=e.message}
+ }
+ for(const btn of root.querySelectorAll('[data-topic]'))btn.onclick=()=>{
+  input.value=btn.dataset.topic
+  input.focus();form.requestSubmit()
+ }
+}
+function analysisPanel(run){
+ return `<section class="studyBox"><h3>${t('Аналитика по темам','Тақырыптар бойынша талдау')}</h3>
+ <p>${t('Темы определены по ключевым словам. Пропуски показаны отдельно. Выбери тему для поиска.','Тақырыптар кілт сөздермен анықталды. Бос жауаптар бөлек көрсетілген. Іздеу үшін тақырыпты таңдаңыз.')}</p>
+ ${(run.topics||[]).map(x=>`<button data-topic="${safe(x.label)}">${safe(names()[x.subject])} · ${safe(x.label)} · ${t('Ошибки','Қателер')} ${x.wrong} · ${t('Пропуски','Бос')} ${x.skipped} →</button>`).join('')||t('Нет отмеченных тем','Белгіленген тақырып жоқ')}</section>${studyBox()}`
+}
 function routes(){
  return [
   [3,'2 490',t('Старт','Бастау'),t('Найди пробелы и реши задания с ошибками ещё раз.','Біліміңдегі олқылықтарды тауып, қателеріңді түзет.')],

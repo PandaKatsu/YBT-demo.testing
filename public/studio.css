@@ -77,3 +77,17 @@ header{border-bottom:1px solid #27387617;margin-bottom:22px}
  #dash .figures{padding:12px 6px;font-size:16px}
  .hero{padding:14px}
 }
+
+#membership{color:#3651ac}
+.bundle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.bundle button,.studyBox{background:#f5f8ff;border:1px solid #dae4fb;border-radius:18px;padding:20px;color:#1e3371;line-height:1.6}
+.bundle button:not(:disabled):hover{background:#e1ebff;border-color:#3765d6}
+.bundle button:disabled{opacity:.58;cursor:not-allowed}
+.studyBox{margin:22px 0;overflow-wrap:anywhere}
+.studyBox h3{margin-top:0}
+.studyBox button{white-space:normal;height:auto;max-width:100%;margin:4px 0}
+#lookup div{display:flex;gap:6px;align-items:center}
+#term{flex:1;min-width:0;width:100%;padding:12px;border:1px solid #bccae2;border-radius:10px;font-size:16px}
+#hits details{border-top:1px solid #cad6ed;margin-top:12px;padding-top:12px}
+#hits summary{cursor:pointer}
+@media(max-width:640px){.bundle{grid-template-columns:1fr}.bundle button{padding:10px}.studyBox{padding:12px}#lookup div{display:grid}}

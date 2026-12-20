@@ -1,3 +1,5 @@
+import {randomInt} from 'node:crypto'
+import {lessons,topic} from './learning.mjs'
 import {ready,explain} from './mentor.mjs'
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
@@ -17,6 +19,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ongoing ON runs(login,variant,lang,profile) WH
 if(!db.prepare('PRAGMA table_info(runs)').all().some(c=>c.name==='edition')){
  db.exec('ALTER TABLE runs ADD COLUMN edition INTEGER NOT NULL DEFAULT 0')
 }
+db.exec('CREATE TABLE IF NOT EXISTS packages(login TEXT PRIMARY KEY, size INTEGER NOT NULL, remaining INTEGER NOT NULL)')
 const one=(sql,...p)=>db.prepare(sql).get(...p), run=(sql,...p)=>db.prepare(sql).run(...p)
 const token=()=>randomBytes(32).toString('hex'),hash=x=>createHash('sha256').update(x).digest('hex')
 const derive=(pw,salt)=>promisify(scrypt)(pw,salt,64,{N:65536,r:8,p:1,maxmem:96*1024*1024})
@@ -74,15 +77,50 @@ async function api(req,res,act,b){
   const score=sections.reduce((a,s)=>a+s.earned,0)
   if(r.score===null)run('UPDATE runs SET score=? WHERE id=?',score,r.id)
   const missed=qs.flatMap((q,i)=>points(q,answers[i])<(q.kind==='single'?1:2)?[{i,subject:q.subject,skipped:!answers[i]?.length||answers[i].includes(-1)}]:[])
-  return {id:r.id,ai:ready(),missed,sections,score,lang:r.lang,max:full(r.variant)?140:sprint(r.variant)?5:10}
+  const gaps=new Map()
+  for(const {i,subject,skipped} of missed){
+   const label=topic(qs[i],r.lang)
+   if(!label)continue
+   const key=subject+':'+label
+   const gap=gaps.get(key)||{subject,label,skipped:0,wrong:0}
+   gap[skipped?'skipped':'wrong']++
+   gaps.set(key,gap)
+  }
+  return {topics:[...gaps.values()].sort((a,b)=>b.wrong-a.wrong||b.skipped-a.skipped),id:r.id,ai:ready(),missed,sections,score,lang:r.lang,max:full(r.variant)?140:sprint(r.variant)?5:10}
  }
- if(act==='me'){
-  for(const r of db.prepare('SELECT * FROM runs WHERE login=? AND score IS NULL AND deadline<=?').all(user,now))result(r)
-  return {...u,...inventory(u.profile,u.lang),runs:db.prepare('SELECT id,variant,lang,profile,deadline,score FROM runs WHERE login=? ORDER BY id DESC').all(user)}
+ if(act==='lessons')return lessons(b.query)
+ if(['me','pack','begin'].includes(act)){
+  const set=inventory(u.profile,u.lang)
+  const msg=(ru,kk)=>u.lang==='kk'?kk:ru
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   for(const r of db.prepare('SELECT * FROM runs WHERE login=? AND score IS NULL AND deadline<=?').all(user,now))result(r)
+   const runs=db.prepare('SELECT id,variant,lang,profile,deadline,score FROM runs WHERE login=? ORDER BY id DESC').all(user)
+   const pack=one('SELECT size,remaining FROM packages WHERE login=?',user)
+   const used=new Set(runs.filter(r=>r.profile===u.profile).map(r=>r.variant))
+   const pool=set.tests.filter(v=>!used.has(v))
+   const active=runs.find(r=>full(r.variant)&&r.score===null)
+   if(act==='me')return {...u,pack,available:pool.length,runs}
+   if(act==='pack'){
+    need(!active&&!pack?.remaining&&[3,5,10].includes(b.size)&&pool.length>=b.size,msg('Пакет недоступен','Пакет қолжетімсіз'),409)
+    run('INSERT OR REPLACE INTO packages VALUES(?,?,?)',user,b.size,b.size)
+    return {}
+   }
+   need(b.variant===undefined,msg('Выбор варианта закрыт','Нұсқа таңдауға болмайды'),409)
+   if(active)return result(one('SELECT * FROM runs WHERE id=?',active.id))
+   need(pack?.remaining&&pool.length,msg('Нет доступных пробников','Қолжетімді сынақ жоқ'),409)
+   const v=pool[randomInt(pool.length)]
+   const id=run("INSERT INTO runs(login,variant,lang,profile,deadline,answers,edition) VALUES(?,?,?,?,?,'{}',?)",user,v,u.lang,u.profile,now+240*60000,latest).lastInsertRowid
+   const exam=result(one('SELECT * FROM runs WHERE id=?',id))
+   run('UPDATE packages SET remaining=remaining-1 WHERE login=?',user)
+   return exam
+  }catch(e){db.exec('ROLLBACK');throw e}
+  finally{if(db.isTransaction)db.exec('COMMIT')}
  }
- if(act==='begin'){
+ if(act==='practice'){
   const v=b.variant
   const set=inventory(u.profile,u.lang)
+  need(Number.isInteger(v)&&!full(v))
   need((full(v)?set.tests:sprint(v)?set.short:set.training).includes(v),'Вариант ещё не готов',409)
   const params=[user,v,u.lang,u.profile]
   run("INSERT OR IGNORE INTO runs(login,variant,lang,profile,deadline,answers,edition) VALUES(?,?,?,?,?,'{}',?)",...params,now+(full(v)?240:sprint(v)?10:20)*60000,latest)
