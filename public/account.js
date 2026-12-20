@@ -199,12 +199,28 @@ function reportCard(run){
  kk=lang==='kk'
  document.documentElement.lang=lang
  const weak=sections.filter(x=>x.earned<x.max).sort((a,b)=>a.earned/a.max-b.earned/b.max)
- root.innerHTML=`<article class="results"><div><b>${max===140?t('Результат пробника','Сынақ нәтижесі'):max===5?t('Результат мини-теста','Шағын тест нәтижесі'):t('Результат тренировки','Жаттығу нәтижесі')}</b><h1 id="resultScore" tabindex="-1">${score} / ${max}</h1>
+ root.innerHTML=`<article class="results">
+ <div class="reportTabs"><button data-pane="summary">${t('Результат','Нәтиже')}</button>
+ <button data-pane="topics">${t('Аналитика','Талдау')}</button>
+ <button data-pane="study">${t('Обучение','Оқу')}</button>
+ <button class="go" onclick="cabinet()">${t('Мои пробники','Сынақтарым')} →</button></div>
+ <div id="summary"><div><b>${max===140?t('Результат пробника','Сынақ нәтижесі'):max===5?t('Результат мини-теста','Шағын тест нәтижесі'):t('Результат тренировки','Жаттығу нәтижесі')}</b><h1 id="resultScore" tabindex="-1">${score} / ${max}</h1>
  ${sections.map(x=>`<p>${names()[x.subject]} · ${x.earned} / ${x.max}</p><progress aria-label="${safe(names()[x.subject])}" max="${x.max}" value="${x.earned}"></progress>`).join('')}
- <h3>${weak.length?t('С чего начать повторение','Қайталауды неден бастау керек'):t('Максимальный балл','Ең жоғары балл')}</h3>
+ </div><div class="planCard"><h3>${weak.length?t('С чего начать повторение','Қайталауды неден бастау керек'):t('Максимальный балл','Ең жоғары балл')}</h3>
  ${weak.length?`<p id="studyPlan">${t('Начни с предмета, где доля набранных баллов ниже всего.','Ең аз балл пайызын жинаған пәннен баста.')} <strong>${safe(names()[weak[0].subject])}</strong> · ${Math.round(100*weak[0].earned/weak[0].max)}%. ${t('Разбери одну ошибку, запиши правило и завтра реши похожее задание без подсказок.','Бір қатені талдап, ережені жаз. Ертең ұқсас тапсырманы көмексіз орында.')}</p>`:''}
  <ol>${weak.map(x=>`<li>${names()[x.subject]} · ${t('потеряно баллов','жоғалтқан балл')} — ${x.max-x.earned}</li>`).join('')}</ol>
- <button class="go wide" onclick="cabinet()">${t('Мои пробники','Сынақтарым')}</button>${analysisPanel(run)}</div>${errorsPanel(run)}</article>`
+ </div></div>${errorsPanel(run)}${analysisPanel(run)}</article>`
+ const tabs=root.querySelectorAll('[data-pane]')
+ for(const tab of tabs)tab.onclick=()=>{
+  for(const item of tabs){
+   item.setAttribute('aria-pressed',String(item===tab))
+   root.querySelector('#'+item.dataset.pane).hidden=item!==tab
+  }
+  const mentor=root.querySelector('.mentorCard')
+  if(mentor)mentor.hidden=tab.dataset.pane!=='summary'
+  window.scrollTo(0,0)
+ }
+ tabs[0].click()
  bindStudy()
  bindReview(run)
  window.scrollTo(0,0)
@@ -283,12 +299,12 @@ async function cabinet(mode){
   )).map(r=>`<button class="answer" onclick="launch('open',${r.id})">${isExam(r.variant)?t('ЕНТ','ҰБТ')+' №'+serial(r.variant)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):isShort(r.variant)?t('Мини-тест','Шағын тест')+' №'+(r.variant-40)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):names()[1]+' №'+r.variant} · ${r.lang.toUpperCase()} · ${done?r.score+' / '+(isExam(r.variant)?140:isShort(r.variant)?5:10):t('Продолжить','Жалғастыру')}<br><small>${new Date(r.deadline-(isExam(r.variant)?240:isShort(r.variant)?10:20)*60000).toLocaleString(kk?'kk-KZ':'ru-RU')}</small></button>`).join('')
   root.innerHTML=`<article id="dash"><nav><b>${safe(student.login)}</b><button onclick="logout()">${t('Выйти','Шығу')}</button></nav>
  <div class="workspace"><div class="identity"><div class="monogram">${safe(student.name[0].toUpperCase())}</div><h2>${safe(student.name)}</h2><b id="membership">${student.pack?t('Пакет','Пакет')+' · '+routes().find(r=>r[0]===student.pack.size)[2]+' · '+student.pack.remaining+' / '+student.pack.size:t('Пакет не выбран','Пакет таңдалмаған')}</b><p>${pairs[pair].map(i=>names()[i]).join(' + ')} · ${kk?'Қазақша':'Русский'}</p>
- <div class="sideLinks">${[['papers','Пробники','Сынақтар','▦'],['study','Обучение','Оқу','▤'],['insights','Аналитика','Талдау','◒'],['records','История','Тарих','↺']].map(([id,ru,kz,icon])=>`<a href="#${id}" onclick="event.preventDefault();document.getElementById('${id}').scrollIntoView({behavior:'smooth'})"><i>${icon}</i>${t(ru,kz)}</a>`).join('')}</div>
+ <div class="sideLinks">${[['papers','Пробники','Сынақтар','▦'],['study','Обучение','Оқу','▤'],['insights','Аналитика','Талдау','◒'],['records','История','Тарих','↺']].map(([id,ru,kz,icon])=>`<a href="#${id}"><i>${icon}</i>${t(ru,kz)}</a>`).join('')}</div>
  <button onclick="profileForm('edit')">${t('Изменить профиль','Профильді өзгерту')}</button>
  <button onclick="landing()">${t('Главная','Басты бет')}</button>
 </div><div class="desk"><div class="overview"><small>YBT / ${t('Личный кабинет','Жеке кабинет')}</small><h2>${t('Моя подготовка','Менің дайындығым')}</h2>
  <div class="figures"><div>${examScores.length}<small>${t('Сдано ЕНТ','ҰБТ аяқталды')}</small></div><div>${runs.filter(r=>r.score===null).length}<small>${t('В процессе','Басталған')}</small></div><div><span id="bestScore">${examScores.length?Math.max(...examScores)+' / 140':'—'}</span><small>${t('Лучший балл ЕНТ','ҰБТ бойынша үздік балл')}</small></div></div>
- ${runs.some(r=>r.score!==null)?`<button id="jumpHistory" aria-controls="historyHeading">${t('К результатам','Нәтижелерге өту')} ↓</button>`:''}
+ ${runs.some(r=>r.score!==null)?`<button id="jumpHistory" aria-controls="historyHeading">${t('К результатам','Нәтижелерге өту')} →</button>`:''}
 </div><div class="deskCard" id="papers">
  ${list(false)?'<h3>'+t('В процессе','Аяқталмаған')+'</h3>'+list(false):''}
  <h2>${t('Мои пробники','Сынақтарым')}</h2>
@@ -308,9 +324,22 @@ async function cabinet(mode){
  </select><button type="button" id="clearHistoryFilter" hidden>${t('Сбросить фильтр','Сүзгіні алып тастау')}</button>`:''}
  <p id="historyCount" role="status"></p><div id="resultsList">${list(true)||t('Здесь появятся завершённые тесты.','Аяқталған тесттер осында көрсетіледі.')}</div></div></div></div></article>`
  bindStudy()
+ const links=[...root.querySelectorAll('.sideLinks a')]
+ function showDesk(id){
+  for(const a of links){
+   const active=a.hash==='#'+id
+   a.setAttribute('aria-current',active?'page':'false')
+   document.getElementById(a.hash.slice(1)).hidden=!active
+  }
+  root.querySelector('.overview').hidden=id!=='papers'
+  window.scrollTo(0,0)
+ }
+ for(const a of links)a.onclick=e=>{e.preventDefault();showDesk(a.hash.slice(1))}
+ showDesk('papers')
  const historyFilter=document.querySelector('#historyFilter')
  if(historyFilter){
   document.querySelector('#jumpHistory').onclick=()=>{
+   showDesk('records')
    const heading=document.querySelector('#historyHeading')
    heading.focus({preventScroll:true})
    heading.scrollIntoView({block:'start'})
@@ -412,12 +441,13 @@ function bindStudy(){
   }catch(e){hits.textContent=e.message}
  }
  for(const btn of root.querySelectorAll('[data-topic]'))btn.onclick=()=>{
+  root.querySelector('[data-pane="study"]').click()
   input.value=btn.dataset.topic
   input.focus();form.requestSubmit()
  }
 }
 function analysisPanel(run){
- return `<section class="studyBox"><h3>${t('Аналитика по темам','Тақырыптар бойынша талдау')}</h3>
+ return `<section id="topics" class="studyBox"><h3>${t('Аналитика по темам','Тақырыптар бойынша талдау')}</h3>
  <p>${t('Темы определены по ключевым словам. Пропуски показаны отдельно. Выбери тему для поиска.','Тақырыптар кілт сөздермен анықталды. Бос жауаптар бөлек көрсетілген. Іздеу үшін тақырыпты таңдаңыз.')}</p>
  ${(run.topics||[]).map(x=>`<button data-topic="${safe(x.label)}">${safe(names()[x.subject])} · ${safe(x.label)} · ${t('Ошибки','Қателер')} ${x.wrong} · ${t('Пропуски','Бос')} ${x.skipped} →</button>`).join('')||t('Нет отмеченных тем','Белгіленген тақырып жоқ')}</section>${studyBox()}`
 }

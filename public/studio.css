@@ -164,3 +164,26 @@ math mtext{font-family:"Cambria Math","DejaVu Serif",serif}
  .numbers button{min-width:40px;scroll-snap-align:center}
  #quiz .answer{padding:10px;gap:9px}
 }
+
+#dash .desk,.results{display:block}
+#dash .desk>[hidden],.results>[hidden]{display:none!important}
+#dash .overview{margin-bottom:18px}
+.sideLinks a[aria-current=page],.reportTabs button[aria-pressed=true]{background:#e9eeff;color:#2643bd}
+.results .reportTabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.reportTabs .go{margin-left:auto}
+.results #summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;margin-bottom:24px}
+.results #summary p{margin:8px 0 3px;line-height:1.45}
+.results #summary progress{display:block;width:100%;height:10px;accent-color:#4158dc}
+.results #summary strong{font-size:inherit;letter-spacing:normal}
+.results #summary h1{margin:6px 0 16px}
+.planCard{background:#f4f7ff;padding:20px;border-radius:18px;line-height:1.6}
+.planCard h3{margin:0}
+.results .studyBox{display:block;margin:0;overflow-wrap:break-word}
+.results #topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.results #topics :is(h3,p){grid-column:1/-1;margin:0}
+.results #topics button{text-align:left;line-height:1.5;padding:14px;margin:0;min-width:0}
+@media(max-width:760px){
+.results #summary{grid-template-columns:100%;gap:18px}
+.results .reportTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.results .reportTabs button{margin:0;padding:9px 4px;font-size:14px;white-space:normal}
+}
