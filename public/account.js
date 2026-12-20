@@ -400,8 +400,9 @@ function studyBox(){
  <div><input id="term" type="search" maxlength="90" placeholder="${t('Тригонометрические уравнения','Тригонометриялық теңдеулер')}"><button>${t('Найти','Іздеу')}</button></div>
  <div class="bookFilters">
  <label>${t('Предмет','Пән')}<select name="subject"><option value="">${t('Все предметы','Барлық пәндер')}</option>
- ${['Алгебра','Геометрия','Математика','Физика','Информатика','Биология','География','Химия','История Казахстана','Всемирная история','Основы права','Естествознание','Қазақ тілі','Қазақ әдебиеті','Русский язык','Русская литература','English'].map((v,i)=>`<option value="${v}">${kk?({8:'Қазақстан тарихы',9:'Дүниежүзі тарихы',10:'Құқық негіздері',11:'Жаратылыстану',14:'Орыс тілі',15:'Орыс әдебиеті',16:'Ағылшын тілі'}[i]||v):v==='English'?'Английский язык':v}</option>`).join('')}</select></label>
+ ${['Алгебра','Геометрия','Математика','Физика','Информатика','Биология','География','Химия','История Казахстана','Всемирная история','Основы права','Естествознание','Қазақ тілі','Қазақ әдебиеті','Русский язык','Русская литература','English','Қазақ тілі мен әдебиеті','Русский язык и литература','Графика и проектирование','Основы предпринимательства и бизнеса'].map((v,i)=>`<option value="${v}">${kk?({8:'Қазақстан тарихы',9:'Дүниежүзі тарихы',10:'Құқық негіздері',11:'Жаратылыстану',14:'Орыс тілі',15:'Орыс әдебиеті',16:'Ағылшын тілі',18:'Орыс тілі мен әдебиеті',19:'Графика және жобалау',20:'Кәсіпкерлік және бизнес негіздері'}[i]||v):v==='English'?'Английский язык':v}</option>`).join('')}</select></label>
  <label>${t('Класс','Сынып')}<select name="grade"><option value="">${t('Все классы','Барлық сыныптар')}</option>${Array.from({length:11},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>
+ <label>${t('Язык книги','Кітап тілі')}<select name="language"><option value="">${t('Все языки','Барлық тілдер')}</option><option value="kk">Қазақша</option><option value="ru">Русский</option><option value="en">English</option></select></label>
  <label>${t('Номер параграфа','Параграф нөмірі')}<input name="paragraph" placeholder="§ 7" maxlength="12" inputmode="decimal"></label>
  <button type="reset">${t('Сбросить','Тазарту')}</button></div></form>
  <small>${t('Можно искать только по фильтрам. Часть учебников ещё не размечена.','Тек сүзгілер арқылы іздеуге болады. Кейбір оқулықтар әлі белгіленбеген.')}</small>
@@ -423,7 +424,7 @@ function bindStudy(){
    const data=await api('lessons',{query:input.value,...filters,start,lang:kk?'kk':'ru'})
    if(seq!==ticket)return
    if(data.offline){hits.textContent=t('Индекс учебников временно недоступен','Оқулықтар индексі уақытша қолжетімсіз');return}
-   hits.innerHTML=data.hits.length?`<p>${t('Найдено разделов','Табылған бөлімдер')} · ${data.total} (${start+1}–${start+data.hits.length})</p>`+data.hits.map(h=>`<details><summary><small>${safe(h.title)}</small><br>${safe(h.heading)} · ${t('Читать','Оқу')} →</summary><div class="reader"></div></details>`).join(''):t('Разделов не найдено. Индекс ещё пополняется.','Бөлім табылмады. Индекс әлі толықтырылуда.')
+   hits.innerHTML=data.hits.length?`<p>${t('Найдено разделов','Табылған бөлімдер')} · ${data.total} · ${t("Книг","Кітап саны")} ${data.bookCount} (${start+1}–${start+data.hits.length})</p>`+data.hits.map(h=>`<details><summary><small>${safe(h.title)}</small><br>${safe(h.heading)} · ${t('Читать','Оқу')} →</summary><div class="reader"></div></details>`).join(''):t('Разделов не найдено. Индекс ещё пополняется.','Бөлім табылмады. Индекс әлі толықтырылуда.')
    hits.querySelectorAll('details').forEach((d,item)=>{
     const reader=d.querySelector('.reader')
     let offset=0,busy=false

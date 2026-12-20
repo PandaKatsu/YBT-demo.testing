@@ -39,3 +39,6 @@ db.commit()
 print(db.execute('select count(*),count(distinct file) from sections').fetchone())
 db.close()
 os.replace(tmp,'sections.db')
+if Path('notes').exists() and Path('lang').exists():
+ import runpy
+ runpy.run_path(str(Path(__file__).resolve().with_name('index-catalog.py')))
