@@ -9,12 +9,20 @@ api=async(_,b)=>sample(b.profile,b.lang,b.answers)
 ;(async()=>{
  for(const k of [true,false])for(let i=0;i<12;i++){
   kk=k;pair=i;home();await start()
-  assert.equal(items.length,5)
-  for(index=0;index<5;index++){
+  assert.equal(items.length,30)
+  assert.equal(new Set(items.map(x=>x.id)).size,30)
+  assert.equal(new Set(items.map(x=>x.q)).size,30)
+  assert(items.every(x=>!('why' in x||'answer' in x||'key' in x)))
+  const lang=k?'kk':'ru'
+  const skipped=sample(i,lang,{})
+  assert(skipped.every((r,j)=>!r.correct&&r.why&&items[j].opts.includes(r.answer)))
+  const all=Object.fromEntries(skipped.map(r=>[r.id,r.answer]))
+  assert(sample(i,lang,all).every(r=>r.correct))
+  for(index=0;index<30;index++){
    show();assert.equal(new Set(items[index].opts).size,4)
    answers[index]=items[index].opts[0]
   }
-  await finish();assert(root.innerHTML.includes(' / 5'));assert.equal(kk,k)
+  await finish();assert(root.innerHTML.includes(' / 30'));assert.equal(kk,k)
   student={runs:[],lang:k?'kk':'ru',tests:[]}
   student.available=8
   assert(/data-size="10"[^>]*disabled/.test(packPanel()))

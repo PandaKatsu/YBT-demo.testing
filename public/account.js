@@ -90,8 +90,8 @@ function nextBlank(){
   if(!answered(answers[i])){goToQuestion(i);return}
  }
 }
-function subjectLinks(items,answers){
- if(items.length!==120)return ''
+function subjectLinks(items,answers,demo=false){
+ if(!demo&&items.length!==120)return ''
  const groups=new Map()
  items.forEach((item,i)=>{
   const key=item.subject
@@ -102,7 +102,7 @@ function subjectLinks(items,answers){
   else g.blank??=i
  })
  return `<div id="subjects" role="group" aria-label="${t('Перейти к предмету','Пәнге өту')}">
- ${Array.from(groups,([subject,g],j)=>`<button style="--accent:${['#bb6223','#147976','#6550ce','#2864bd','#a33e7a'][j]}" ${subject===items[screen].subject?'aria-current="true"':''} onclick="goToQuestion(${g.blank??g.first})"><i>${['⌛','Aa','%','∑','✦'][j]}</i><span>${names()[subject]}</span><small>${g.count} / ${g.total}</small></button>`).join('')}</div>`
+ ${Array.from(groups,([subject,g],j)=>`<button style="--accent:${['#bb6223','#147976','#6550ce','#2864bd','#a33e7a'][j]}" ${subject===items[demo?index:screen].subject?'aria-current="true"':''} onclick="${demo?'demoJump':'goToQuestion'}(${g.blank??g.first})"><i>${['⌛','Aa','%','∑','✦'][j]}</i><span>${names()[subject]}</span><small>${g.count} / ${g.total}</small></button>`).join('')}</div>`
 
 }
 function goToQuestion(i){

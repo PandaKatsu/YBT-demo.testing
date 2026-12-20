@@ -64,11 +64,13 @@ export function inventory(p,l){
 }
 export function demo(p,l,answers){
  if(!Number.isInteger(p)||!profiles[p]||!['ru','kk'].includes(l))throw Error('Invalid selection')
- const source=read('../trial/demo.json')[l==='kk'?1:0]
- return [0,1,2,...profiles[p]].map(id=>{
-  const [q,s,why]=source[id],opts=s.split('|')
-  if(answers)return {id,correct:opts[0]===answers[id],why}
+ const bank=read('../trial/demo30-'+l+'.json')
+ const items=[0,2,1,...profiles[p]].flatMap(subject=>bank[subject].map(row=>({subject,row})))
+ if(items.length!==30)throw Error('Invalid demo')
+ return items.map(({subject,row:[q,choices,why,context]},id)=>{
+  if(answers)return {id,correct:choices[0]===answers[id],answer:choices[0],why}
+  const opts=[...choices]
   for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
-  return {id,q,opts}
+  return {id,subject,q,opts,context}
  })
 }

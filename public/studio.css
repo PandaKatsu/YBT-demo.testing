@@ -194,3 +194,36 @@ math mtext{font-family:"Cambria Math","DejaVu Serif",serif}
 #lookup .bookFilters button{text-align:center;color:#364dbb;background:#ecf0ff}
 @media(max-width:1050px){#study #lookup .bookFilters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){#study #lookup .bookFilters{grid-template-columns:100%}}
+
+.demoShell #subjects{margin-bottom:18px}
+.demoShell #quiz h2{white-space:pre-line;font-size:clamp(20px,2.2vw,28px);overflow-wrap:anywhere}
+.demoMeta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#47577e;font-size:15px;font-weight:600}
+.demoMeta>:last-child{white-space:nowrap}
+.demoReading{padding:16px 20px;border-left:4px solid #5753d7;background:#f3f6fd;border-radius:12px;line-height:1.65}
+.demoShell .numbers .marked{box-shadow:inset 0 -4px #efa82c}
+.demoShell .mark[aria-pressed=true]{color:#855100;background:#fff3cf}
+.demoShell .demoTools{display:grid;gap:8px}
+.demoTools button{margin:0;font-size:14px;padding:12px}
+.demoShell .railName{margin-top:0}
+.demoStats{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-bottom:26px}
+#quiz.demoReport .demoStats progress{margin:6px 0 16px}
+#quiz.demoReport h1{font-size:clamp(38px,6vw,64px);margin:14px 0}
+.demoReport details{padding:15px 4px;border-bottom:1px solid #e0e6f3;overflow-wrap:anywhere}
+.demoReport details[open] summary{margin-bottom:14px}
+.demoReport summary{cursor:pointer;font-weight:600}
+.demoReport .right summary{color:#08745c}
+.demoReport .miss summary{color:#ad412c}
+.demoReport input[type=checkbox]{width:auto;height:auto;accent-color:#5047e5}
+.mistakes .demoReport .right{display:none}
+@media(max-width:1050px){
+ .demoShell .examRail{order:3}
+ .demoShell .examRail .numbers{grid-template-columns:repeat(10,minmax(0,1fr));margin-bottom:14px}
+}
+@media(max-width:700px){
+ .demoStats{grid-template-columns:100%;gap:20px}
+ .demoShell .examRail .numbers{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .demoShell #quiz nav button{font-size:13px;padding:10px 8px}
+ .demoShell #subjects{display:flex;overflow-x:auto;flex-wrap:nowrap}
+ .demoShell #subjects button{flex:0 0 145px}
+ .demoShell .demoMeta{font-size:13px}
+}
