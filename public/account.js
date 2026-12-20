@@ -511,10 +511,17 @@ function bindReview(run){
     feedback.textContent=mode?t('ИИ готовит разбор…','ЖИ талдап жатыр…'):'…'
     try{
      const r=await api(mode?'mentor':'retry',{...payload,choice,mode})
+     if(token!==revision)return
      feedback.textContent=mode?t('ИИ может ошибаться. ','ЖИ қателесуі мүмкін. ')+r.message:
        (r.earned===r.max?t('Верно!','Дұрыс!'):t('Попробуй ещё раз','Қайта байқап көр'))+' · '+r.earned+'/'+r.max+' '+r.explanation
-    }catch(e){feedback.textContent=e.message}
-    finally{controls.forEach(c=>c.disabled=false);updateLimit()}
+    }catch(e){
+     if(token===revision)feedback.textContent=e.message
+    }finally{
+     if(token===revision){
+      controls.forEach(c=>c.disabled=false)
+      updateLimit()
+     }
+    }
    }
    el('retryCheck').onclick=()=>ask('')
    if(q.ai){el('askHint').onclick=()=>ask('hint');el('askWhy').onclick=()=>ask('why')}

@@ -3,7 +3,8 @@ const {chromium}=require('playwright'),assert=require('node:assert')
 const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
 try{
  const p=await b.newPage({viewport:{width:375,height:800}})
- p.on('pageerror',console.error);p.setDefaultTimeout(12000);p.on('dialog',d=>d.accept())
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);p.on('dialog',d=>d.accept())
  const url='http://localhost:3001'
  await p.goto(url)
  await p.click('#link')
@@ -142,9 +143,19 @@ try{
  assert.equal(await p.locator('#reviewArea input:disabled').count(),3)
  await choices.first().uncheck()
  assert.equal(await p.locator('#reviewArea input:disabled').count(),0)
+ // Let a retry fail after the next question has replaced its controls.
+ const pending=new Promise(resolve=>p.route('**/api/retry',route=>resolve(route),{times:1}))
+ await p.click('#retryCheck')
+ const delayed=await pending
  await p.click('#nextErr')
  await p.waitForFunction(()=>document.querySelector('#reviewArea nav b')?.textContent.startsWith('4 /'))
  assert.equal(await p.locator('#reviewArea details[open]').count(),0)
+ const failed=p.waitForEvent('requestfailed',r=>r.url().endsWith('/api/retry'))
+ await delayed.abort()
+ await failed
+ await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+ assert.deepEqual(errors,[])
+ assert.equal(await p.innerText('#feedback'),'')
  await p.selectOption('#reviewFilter','skipped')
  await p.waitForFunction(()=>document.querySelector('#originalChoice')?.textContent.includes('Нет ответа'))
  assert(await p.locator('#prevErr').isDisabled())
