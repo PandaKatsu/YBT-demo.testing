@@ -187,3 +187,10 @@ math mtext{font-family:"Cambria Math","DejaVu Serif",serif}
 .results .reportTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .results .reportTabs button{margin:0;padding:9px 4px;font-size:14px;white-space:normal}
 }
+#study #lookup{max-width:none;padding:0;margin:12px 0}
+#study #lookup .bookFilters{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:12px;margin-top:12px}
+#lookup .bookFilters label{display:grid;gap:5px;font-size:14px;min-width:0;margin:0}
+#lookup .bookFilters :is(input,select,button){margin:0;width:100%;height:46px;min-width:0;padding:8px 10px}
+#lookup .bookFilters button{text-align:center;color:#364dbb;background:#ecf0ff}
+@media(max-width:1050px){#study #lookup .bookFilters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){#study #lookup .bookFilters{grid-template-columns:100%}}

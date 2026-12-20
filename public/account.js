@@ -397,21 +397,33 @@ function packPanel(){
 function studyBox(){
  return `<section class="studyBox" id="study"><h3>${t('Обучение','Оқу')}</h3>
  <form id="lookup"><label for="term">${t('Поиск по учебникам Казахстана','Қазақстан оқулықтарынан іздеу')}</label>
- <div><input id="term" required minlength="2" maxlength="90" placeholder="${t('Тригонометрические уравнения','Тригонометриялық теңдеулер')}"><button>${t('Найти','Іздеу')}</button></div></form>
+ <div><input id="term" type="search" maxlength="90" placeholder="${t('Тригонометрические уравнения','Тригонометриялық теңдеулер')}"><button>${t('Найти','Іздеу')}</button></div>
+ <div class="bookFilters">
+ <label>${t('Предмет','Пән')}<select name="subject"><option value="">${t('Все предметы','Барлық пәндер')}</option>
+ ${['Алгебра','Геометрия','Математика','Физика','Информатика','Биология','География','Химия','История Казахстана','Всемирная история','Основы права','Естествознание','Қазақ тілі','Қазақ әдебиеті','Русский язык','Русская литература','English'].map((v,i)=>`<option value="${v}">${kk?({8:'Қазақстан тарихы',9:'Дүниежүзі тарихы',10:'Құқық негіздері',11:'Жаратылыстану',14:'Орыс тілі',15:'Орыс әдебиеті',16:'Ағылшын тілі'}[i]||v):v==='English'?'Английский язык':v}</option>`).join('')}</select></label>
+ <label>${t('Класс','Сынып')}<select name="grade"><option value="">${t('Все классы','Барлық сыныптар')}</option>${Array.from({length:11},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>
+ <label>${t('Номер параграфа','Параграф нөмірі')}<input name="paragraph" placeholder="§ 7" maxlength="12" inputmode="decimal"></label>
+ <button type="reset">${t('Сбросить','Тазарту')}</button></div></form>
+ <small>${t('Можно искать только по фильтрам. Часть учебников ещё не размечена.','Тек сүзгілер арқылы іздеуге болады. Кейбір оқулықтар әлі белгіленбеген.')}</small>
  <div id="hits" aria-live="polite"></div></section>`
 }
 function bindStudy(){
  const form=root.querySelector('#lookup'),hits=root.querySelector('#hits'),input=root.querySelector('#term')
  let seq=0
- form.onsubmit=async e=>{
-  e.preventDefault()
+ form.onreset=form.oninput=()=>{seq++;hits.replaceChildren()}
+ form.onsubmit=e=>{e.preventDefault();search(0)}
+ async function search(start){
+  const filters=Object.fromEntries(new FormData(form))
+  if(!input.value.trim()&&!Object.values(filters).some(v=>v.trim())){
+   hits.textContent=t('Введи тему или выбери фильтр.','Тақырып жаз немесе сүзгіні таңда.');return
+  }
   const ticket=++seq
   hits.textContent=t('Ищем…','Іздеу…')
   try{
-   const data=await api('lessons',{query:input.value})
+   const data=await api('lessons',{query:input.value,...filters,start,lang:kk?'kk':'ru'})
    if(seq!==ticket)return
    if(data.offline){hits.textContent=t('Индекс учебников временно недоступен','Оқулықтар индексі уақытша қолжетімсіз');return}
-   hits.innerHTML=data.hits.length?`<p>${t('Найдено разделов','Табылған бөлімдер')} · ${data.hits.length}</p>`+data.hits.map(h=>`<details><summary><small>${safe(h.title)}</small><br>${safe(h.heading)} · ${t('Читать','Оқу')} →</summary><div class="reader"></div></details>`).join(''):t('Разделов не найдено. Индекс ещё пополняется.','Бөлім табылмады. Индекс әлі толықтырылуда.')
+   hits.innerHTML=data.hits.length?`<p>${t('Найдено разделов','Табылған бөлімдер')} · ${data.total} (${start+1}–${start+data.hits.length})</p>`+data.hits.map(h=>`<details><summary><small>${safe(h.title)}</small><br>${safe(h.heading)} · ${t('Читать','Оқу')} →</summary><div class="reader"></div></details>`).join(''):t('Разделов не найдено. Индекс ещё пополняется.','Бөлім табылмады. Индекс әлі толықтырылуда.')
    hits.querySelectorAll('details').forEach((d,item)=>{
     const reader=d.querySelector('.reader')
     let offset=0,busy=false
@@ -437,11 +449,19 @@ function bindStudy(){
     }
     d.ontoggle=read
    })
+   for(const [next,label] of [[start-25,t('← Назад','← Артқа')],[start+25,t('Далее →','Келесі →')]]){
+    if(next<0||next>=data.total)continue
+    const button=document.createElement('button')
+    button.textContent=label
+    button.onclick=()=>{search(next);form.scrollIntoView({block:'start'})}
+    hits.append(button)
+   }
    if(data.unresolved)hits.insertAdjacentHTML('beforeend','<p>'+t('Есть и другие совпадения. Границы этих параграфов ещё проверяются.','Басқа сәйкестіктер де бар. Бұл параграфтардың шекаралары әлі тексерілуде.')+'</p>')
-  }catch(e){hits.textContent=e.message}
+  }catch(e){if(seq===ticket)hits.textContent=e.message}
  }
  for(const btn of root.querySelectorAll('[data-topic]'))btn.onclick=()=>{
   root.querySelector('[data-pane="study"]').click()
+  form.reset()
   input.value=btn.dataset.topic
   input.focus();form.requestSubmit()
  }

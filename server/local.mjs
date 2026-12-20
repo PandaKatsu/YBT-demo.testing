@@ -88,7 +88,7 @@ async function api(req,res,act,b){
   }
   return {topics:[...gaps.values()].sort((a,b)=>b.wrong-a.wrong||b.skipped-a.skipped),id:r.id,ai:ready(),missed,sections,score,lang:r.lang,max:full(r.variant)?140:sprint(r.variant)?5:10}
  }
- if(act==='lessons')return lessons(b.query,user)
+ if(act==='lessons')return lessons(b.query,user,b)
  if(act==='readSection')return readSection(b,user)
  if(['me','pack','begin'].includes(act)){
   const set=inventory(u.profile,u.lang)
