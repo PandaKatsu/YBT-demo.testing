@@ -216,7 +216,7 @@ try{
   assert.ok((await other.request.post(url+'/api/edit',{data:{name:'Test',profile,lang}})).ok())
   const inventory=await (await other.request.post(url+'/api/me',{data:{}})).json()
   for(const required of [0,102,103,104,105,106,107])assert(inventory.tests.includes(required))
-  if(profile===0)assert(inventory.tests.includes(108))
+  if([0,1,2].includes(profile))assert(inventory.tests.includes(108))
   assert.equal(new Set(inventory.tests).size,inventory.tests.length)
   const expected=[0,2,1,...subjects].flatMap((subject,index)=>Array([20,10,10,40,40][index]).fill(subject))
   for(const variant of inventory.tests){
@@ -229,7 +229,12 @@ try{
    assert.deepEqual(exam.items.map(q=>q.subject),expected)
    assert(exam.items.every(q=>!('key' in q)&&!('explanation' in q)))
    assert.ok(exam.id)
-   if(variant===102)assert.equal((await start()).id,exam.id)
+   if(variant===102||variant===108){
+    const resumed=await start()
+    assert.equal(resumed.id,exam.id)
+    assert.equal(resumed.end,exam.end)
+    assert.deepEqual(resumed.items,exam.items)
+   }
   }
  }
  assert.deepEqual(errors,[])
