@@ -26,7 +26,8 @@ api=async(_,b)=>sample(b.profile,b.lang,b.answers)
 })()`,{sample:demo,document:{querySelector:id=>dom[id]??={},documentElement:{}},scrollTo(){},setInterval(){},assert})
 for(let p=0;p<12;p++)for(const l of ['ru','kk']){
  const data=inventory(p,l)
- assert(data.tests.length>=(p<=9?8:7))
+ assert(data.tests.length>=8)
+ if(l==="ru")assert.deepEqual(data.tests,inventory(p,"kk").tests)
  for(const v of data.tests){
  const qs=paper(v,l,p)
  assert.equal(qs.length,120)
