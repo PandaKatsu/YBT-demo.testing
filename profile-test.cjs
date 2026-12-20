@@ -215,56 +215,21 @@ try{
  for(const [profile,subjects] of [[11,[14,15]],[8,[5,10]],[6,[9,5]],[7,[10,9]],[1,[3,5]],[2,[3,6]],[0,[3,4]],[4,[7,5]],[3,[7,8]],[5,[8,6]],[9,[9,11]],[10,[12,13]]]) for(const lang of ['ru','kk']){
   assert.ok((await other.request.post(url+'/api/edit',{data:{name:'Test',profile,lang}})).ok())
   const inventory=await (await other.request.post(url+'/api/me',{data:{}})).json()
-  assert(inventory.tests.includes(0)&&inventory.tests.includes(102))
-  {
-   assert(inventory.tests.includes(103))
-   const third=await (await other.request.post(url+'/api/begin',{data:{variant:103}})).json()
-   assert.equal(third.lang,lang)
-   assert.equal(third.items.length,120)
-   assert(third.items.every(q=>!('key' in q)))
-   assert.deepEqual([0,20,30,40,80].map(i=>third.items[i].subject),[0,2,1,...subjects])
+  for(const required of [0,102,103,104,105,106,107])assert(inventory.tests.includes(required))
+  assert.equal(new Set(inventory.tests).size,inventory.tests.length)
+  const expected=[0,2,1,...subjects].flatMap((subject,index)=>Array([20,10,10,40,40][index]).fill(subject))
+  for(const variant of inventory.tests){
+   const start=async()=> (await other.request.post(url+'/api/begin',{data:{variant}})).json()
+   const exam=await start()
+   assert.equal(exam.lang,lang)
+   assert.equal(exam.items.length,120)
+   assert.deepEqual(exam.items.map(q=>q.subject),expected)
+   assert(exam.items.every(q=>!('key' in q)&&!('explanation' in q)))
+   assert.ok(exam.id)
+   if(variant===102)assert.equal((await start()).id,exam.id)
   }
-  {
-   assert(inventory.tests.includes(104))
-   const fourth=await (await other.request.post(url+'/api/begin',{data:{variant:104}})).json()
-   assert.equal(fourth.lang,lang)
-   assert.equal(fourth.items.length,120)
-   assert(fourth.items.every(q=>!('key' in q)))
-   assert.deepEqual([0,20,30,40,80].map(i=>fourth.items[i].subject),[0,2,1,...subjects])
-  }
-  {
-   assert(inventory.tests.includes(105))
-   const fifth=await (await other.request.post(url+'/api/begin',{data:{variant:105}})).json()
-   assert.equal(fifth.lang,lang)
-   assert.equal(fifth.items.length,120)
-   assert(fifth.items.every(q=>!('key' in q)))
-   assert.deepEqual([0,20,30,40,80].map(i=>fifth.items[i].subject),[0,2,1,...subjects])
-  }
-  {
-   assert(inventory.tests.includes(106))
-   const sixth=await (await other.request.post(url+'/api/begin',{data:{variant:106}})).json()
-   assert.equal(sixth.lang,lang)
-   assert.equal(sixth.items.length,120)
-   assert(sixth.items.every(q=>!('key' in q)))
-   assert.deepEqual([0,20,30,40,80].map(i=>sixth.items[i].subject),[0,2,1,...subjects])
-  }
-  if(profile<=1||inventory.tests.includes(107)){
-   assert(inventory.tests.includes(107))
-   const seventh=await (await other.request.post(url+'/api/begin',{data:{variant:107}})).json()
-   assert.equal(seventh.lang,lang)
-   assert.equal(seventh.items.length,120)
-   assert(seventh.items.every(q=>!('key' in q)))
-   assert.deepEqual([0,20,30,40,80].map(i=>seventh.items[i].subject),[0,2,1,...subjects])
-  }
-  const start=async()=> (await other.request.post(url+'/api/begin',{data:{variant:102}})).json()
-  const second=await start()
-  assert.equal(second.lang,lang)
-  assert.equal(second.items.length,120)
-  assert.deepEqual([40,80].map(i=>second.items[i].subject),subjects)
-  assert(second.items.every(q=>!('key' in q)))
-  assert.ok(second.id)
-  assert.equal((await start()).id,second.id)
  }
+ assert.deepEqual(errors,[])
  console.log('OK')
 }finally{await b.close()}
 })()
