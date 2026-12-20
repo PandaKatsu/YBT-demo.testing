@@ -101,8 +101,9 @@ function subjectLinks(items,answers){
   if(answered(answers[i]))g.count++
   else g.blank??=i
  })
- return `<details id="subjects"><summary style="padding:12px 0;cursor:pointer">${t('Перейти к предмету','Пәнге өту')}</summary>
- ${Array.from(groups,([subject,g])=>`<button class="wide" ${subject===items[screen].subject?'aria-current="true"':''} onclick="goToQuestion(${g.blank??g.first})">${subject===items[screen].subject?'● ':''}${names()[subject]} · ${g.count} / ${g.total}</button>`).join('')}</details>`
+ return `<div id="subjects" role="group" aria-label="${t('Перейти к предмету','Пәнге өту')}">
+ ${Array.from(groups,([subject,g],j)=>`<button style="--accent:${['#bb6223','#147976','#6550ce','#2864bd','#a33e7a'][j]}" ${subject===items[screen].subject?'aria-current="true"':''} onclick="goToQuestion(${g.blank??g.first})"><i>${['⌛','Aa','%','∑','✦'][j]}</i><span>${names()[subject]}</span><small>${g.count} / ${g.total}</small></button>`).join('')}</div>`
+
 }
 function goToQuestion(i){
  if(!sessionPaper||finishing||i<0||i>=sessionPaper.items.length)return
@@ -128,15 +129,17 @@ function paint(){
  const options=row=>q.options.map((o,k)=>{
   const selected=row==null?a.includes(k):a[row]===k
   const locked=q.kind==='multi'&&!selected&&a.length>=3
-  return `<button class="wide answer ${selected?'on':''}" aria-pressed="${selected}" ${locked?'disabled':''} onclick="mark(${k},${row})">${safe(o)}</button>`
+  return `<button class="wide answer ${selected?'on':''}" aria-pressed="${selected}" ${locked?'disabled':''} onclick="mark(${k},${row})"<span class="answerValue">${rich(o,q.subject)}</span></button>`
  }).join('')
  const hint=a.length===3?t('Сними один ответ, чтобы выбрать другой.','Басқасын таңдау үшін бір жауапты алып таста.'):t('Выбери от одного до трёх ответов.','Бірден үшке дейін жауап таңда.')
  const matchHint=`<p id="matchHint" role="status">${t('Выбери по одному ответу в каждой строке.','Әр жолдан бір жауап таңда.')} · ${a.filter(k=>k>=0).length} / 2</p>`
- const text=q.kind==='match'?matchHint+q.rows.map((r,i)=>`<div role="group" aria-labelledby="row${i}"><b id="row${i}">${safe(r)}</b>${options(i)}</div>`).join(''):(q.kind==='multi'?`<p id="multiHint" role="status">${hint} · ${a.length} / 3</p>`:'')+options(null)
+ const text=q.kind==='match'?matchHint+q.rows.map((r,i)=>`<div role="group" aria-labelledby="row${i}"><b id="row${i}">${rich(r,q.subject)}</b>${options(i)}</div>`).join(''):(q.kind==='multi'?`<p id="multiHint" role="status">${hint} · ${a.length} / 3</p>`:'')+options(null)
  const count=Object.values(answers).filter(answered).length
- root.innerHTML='<div class="examLayout"><article id="quiz"><nav><b>'+names()[q.subject]+'</b><time id="left" role="timer" aria-label="'+t('Осталось времени','Қалған уақыт')+'"></time></nav><progress aria-label="'+t('Заданий с ответом','Жауап берілген тапсырмалар')+'" value="'+count+'" max="'+items.length+'"></progress>'+subjectLinks(items,answers)+'<select aria-label="'+t('Перейти к заданию','Тапсырмаға өту')+'" onchange="goToQuestion(this.selectedIndex)">'+items.map((v,i)=>'<option '+(i===screen?'selected':'')+'>'+t('Задание ','Тапсырма ')+(i+1)+(answered(answers[i])?' ✓':'')+'</option>').join('')+'</select>'+(count<items.length?'<button id="nextBlank" onclick="nextBlank()">'+t('К пропущенному заданию','Жауап берілмеген тапсырмаға өту')+' · '+(items.length-count)+'</button>':'')+'<p style="white-space:pre-wrap">'+safe(q.context||'')+'</p><h2 tabindex="-1" style="white-space:pre-wrap;overflow-wrap:anywhere">'+safe(q.text)+'</h2>'+text+'<nav><button onclick="goToQuestion(screen-1)" '+(!screen?'disabled':'')+'>'+t('Назад','Артқа')+'</button><button class="go" onclick="'+(screen===items.length-1?'submitPaper(false)':'goToQuestion(screen+1)')+'">'+(screen===items.length-1?t('Сдать пробник','Сынақты тапсыру'):t('Далее','Келесі'))+' →</button></nav><button class="wide" id="finishExam" onclick="submitPaper(false)">'+t('Завершить','Аяқтау')+' · '+count+' / '+items.length+'</button></article>'+examRail(items,answers,count)+'</div>'
+ root.innerHTML='<div class="examLayout">'+subjectLinks(items,answers)+'<article id="quiz"><nav><b>'+names()[q.subject]+'</b><time id="left" role="timer" aria-label="'+t('Осталось времени','Қалған уақыт')+'"></time></nav><progress aria-label="'+t('Заданий с ответом','Жауап берілген тапсырмалар')+'" value="'+count+'" max="'+items.length+'"></progress>'+(count<items.length?'<button id="nextBlank" onclick="nextBlank()">'+t('К пропущенному заданию','Жауап берілмеген тапсырмаға өту')+' · '+(items.length-count)+'</button>':'')+'<p style="white-space:pre-wrap">'+rich(q.context||'',q.subject)+'</p><h2 tabindex="-1" style="white-space:pre-wrap;overflow-wrap:anywhere">'+rich(q.text,q.subject)+'</h2>'+text+'<nav><button onclick="goToQuestion(screen-1)" '+(!screen?'disabled':'')+'>'+t('Назад','Артқа')+'</button><button class="go" onclick="'+(screen===items.length-1?'submitPaper(false)':'goToQuestion(screen+1)')+'">'+(screen===items.length-1?t('Сдать пробник','Сынақты тапсыру'):t('Далее','Келесі'))+' →</button></nav><button class="wide" id="finishExam" onclick="submitPaper(false)">'+t('Завершить','Аяқтау')+' · '+count+' / '+items.length+'</button></article>'+examRail(items,answers,count)+'</div>'
  root.querySelector('#quiz h2').insertAdjacentHTML('beforebegin',`<div class="qLabel">${t('Задание','Тапсырма')} ${screen+1} / ${items.length}</div>`)
  root.querySelectorAll('.answer').forEach((el,i)=>el.dataset.letter='ABCDEF'[i%q.options.length])
+ const current=root.querySelector(".numbers [aria-current]")
+ if(current)current.parentElement.scrollLeft=current.offsetLeft-current.parentElement.offsetLeft-current.parentElement.clientWidth/2+20
  const contentLang=questionLanguage(q.subject,document.documentElement.lang)
  for(const node of root.querySelectorAll('#quiz > p:not([role]), #quiz h2, #quiz [role=group], #quiz .answer')){
   node.lang=contentLang
@@ -279,17 +282,20 @@ async function cabinet(mode){
     (filter==='current'&&r.profile===pair&&r.lang===student.lang)
   )).map(r=>`<button class="answer" onclick="launch('open',${r.id})">${isExam(r.variant)?t('ЕНТ','ҰБТ')+' №'+serial(r.variant)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):isShort(r.variant)?t('Мини-тест','Шағын тест')+' №'+(r.variant-40)+' · '+pairs[r.profile].map(i=>names()[i]).join(' + '):names()[1]+' №'+r.variant} · ${r.lang.toUpperCase()} · ${done?r.score+' / '+(isExam(r.variant)?140:isShort(r.variant)?5:10):t('Продолжить','Жалғастыру')}<br><small>${new Date(r.deadline-(isExam(r.variant)?240:isShort(r.variant)?10:20)*60000).toLocaleString(kk?'kk-KZ':'ru-RU')}</small></button>`).join('')
   root.innerHTML=`<article id="dash"><nav><b>${safe(student.login)}</b><button onclick="logout()">${t('Выйти','Шығу')}</button></nav>
- <h2>${safe(student.name)}</h2><b id="membership">${student.pack?t('Пакет','Пакет')+' · '+routes().find(r=>r[0]===student.pack.size)[2]+' · '+student.pack.remaining+' / '+student.pack.size:t('Пакет не выбран','Пакет таңдалмаған')}</b><p>${pairs[pair].map(i=>names()[i]).join(' + ')} · ${kk?'Қазақша':'Русский'}</p>
- <div class="figures"><div>${examScores.length}<small>${t('Сдано ЕНТ','ҰБТ аяқталды')}</small></div><div>${runs.filter(r=>r.score===null).length}<small>${t('В процессе','Басталған')}</small></div><div><span id="bestScore">${examScores.length?Math.max(...examScores)+' / 140':'—'}</span><small>${t('Лучший балл ЕНТ','ҰБТ бойынша үздік балл')}</small></div></div>
- ${runs.some(r=>r.score!==null)?`<button id="jumpHistory" aria-controls="historyHeading">${t('К результатам','Нәтижелерге өту')} ↓</button>`:''}
+ <div class="workspace"><div class="identity"><div class="monogram">${safe(student.name[0].toUpperCase())}</div><h2>${safe(student.name)}</h2><b id="membership">${student.pack?t('Пакет','Пакет')+' · '+routes().find(r=>r[0]===student.pack.size)[2]+' · '+student.pack.remaining+' / '+student.pack.size:t('Пакет не выбран','Пакет таңдалмаған')}</b><p>${pairs[pair].map(i=>names()[i]).join(' + ')} · ${kk?'Қазақша':'Русский'}</p>
+ <div class="sideLinks">${[['papers','Пробники','Сынақтар','▦'],['study','Обучение','Оқу','▤'],['insights','Аналитика','Талдау','◒'],['records','История','Тарих','↺']].map(([id,ru,kz,icon])=>`<a href="#${id}" onclick="event.preventDefault();document.getElementById('${id}').scrollIntoView({behavior:'smooth'})"><i>${icon}</i>${t(ru,kz)}</a>`).join('')}</div>
  <button onclick="profileForm('edit')">${t('Изменить профиль','Профильді өзгерту')}</button>
  <button onclick="landing()">${t('Главная','Басты бет')}</button>
+</div><div class="desk"><div class="overview"><small>YBT / ${t('Личный кабинет','Жеке кабинет')}</small><h2>${t('Моя подготовка','Менің дайындығым')}</h2>
+ <div class="figures"><div>${examScores.length}<small>${t('Сдано ЕНТ','ҰБТ аяқталды')}</small></div><div>${runs.filter(r=>r.score===null).length}<small>${t('В процессе','Басталған')}</small></div><div><span id="bestScore">${examScores.length?Math.max(...examScores)+' / 140':'—'}</span><small>${t('Лучший балл ЕНТ','ҰБТ бойынша үздік балл')}</small></div></div>
+ ${runs.some(r=>r.score!==null)?`<button id="jumpHistory" aria-controls="historyHeading">${t('К результатам','Нәтижелерге өту')} ↓</button>`:''}
+</div><div class="deskCard" id="papers">
  ${list(false)?'<h3>'+t('В процессе','Аяқталмаған')+'</h3>'+list(false):''}
  <h2>${t('Мои пробники','Сынақтарым')}</h2>
  <div id="packs">${packPanel()}</div>
- <h2>${t('Аналитика','Талдау')}</h2>
+ </div><div class="deskCard" id="insights"><h2>${t('Аналитика' ,'Талдау')}</h2>
  ${examScores.length?`<button id="lastAnalysis" onclick="launch('open',${runs.find(r=>isExam(r.variant)&&r.score!==null).id})">${t('Разобрать последний пробник','Соңғы сынақты талдау')} →</button>`:t('Появится после первого пробника','Алғашқы сынақтан кейін шығады')}
- ${studyBox()}
+ </div>${studyBox()}<div class="deskCard" id="records">
  <h2 id="historyHeading" tabindex="-1" style="scroll-margin-top:5rem">${t('История результатов','Нәтижелер тарихы')}</h2>
  ${runs.some(r=>r.score!==null)?`<label for="historyFilter">${t('Показать результаты','Нәтижелерді көрсету')}</label>
  <select id="historyFilter" aria-controls="resultsList">
@@ -300,7 +306,7 @@ async function cabinet(mode){
  <option value="exam">${t('Полные пробники','Толық сынақтар')}</option>
  ${runs.some(r=>r.score!==null&&!isExam(r.variant))?`<option value="practice">${t('Тренировки и мини-тесты','Жаттығулар мен шағын тесттер')}</option>`:''}
  </select><button type="button" id="clearHistoryFilter" hidden>${t('Сбросить фильтр','Сүзгіні алып тастау')}</button>`:''}
- <p id="historyCount" role="status"></p><div id="resultsList">${list(true)||t('Здесь появятся завершённые тесты.','Аяқталған тесттер осында көрсетіледі.')}</div></article>`
+ <p id="historyCount" role="status"></p><div id="resultsList">${list(true)||t('Здесь появятся завершённые тесты.','Аяқталған тесттер осында көрсетіледі.')}</div></div></div></div></article>`
  bindStudy()
  const historyFilter=document.querySelector('#historyFilter')
  if(historyFilter){
@@ -376,7 +382,33 @@ function bindStudy(){
    const data=await api('lessons',{query:input.value})
    if(seq!==ticket)return
    if(data.offline){hits.textContent=t('Индекс учебников временно недоступен','Оқулықтар индексі уақытша қолжетімсіз');return}
-   hits.innerHTML=data.hits.map(h=>`<details><summary>${safe(h.title)} · ${safe(h.section)} PDF ${h.page} · ${t('Читать фрагмент','Үзіндіні оқу')}</summary><p>${safe(h.excerpt)}</p></details>`).join('')||t('Совпадений нет. Попробуй одно ключевое слово.','Сәйкестік жоқ. Бір кілт сөз енгізіңіз.')
+   hits.innerHTML=data.hits.length?`<p>${t('Найдено разделов','Табылған бөлімдер')} · ${data.hits.length}</p>`+data.hits.map(h=>`<details><summary><small>${safe(h.title)}</small><br>${safe(h.heading)} · ${t('Читать','Оқу')} →</summary><div class="reader"></div></details>`).join(''):t('Разделов не найдено. Индекс ещё пополняется.','Бөлім табылмады. Индекс әлі толықтырылуда.')
+   hits.querySelectorAll('details').forEach((d,item)=>{
+    const reader=d.querySelector('.reader')
+    let offset=0,busy=false
+    async function read(){
+     if(busy||!d.open)return
+     busy=true
+     const note=document.createElement('button')
+     note.type='button'
+     reader.append(note)
+     try{
+      while(d.open&&ticket===seq&&reader.isConnected&&offset<data.hits[item].length){
+       note.textContent=t('Загрузка','Жүктеу')+' '+(offset+1)+' / '+data.hits[item].length
+       const {image}=await api('readSection',{id:data.id,item,offset})
+       const img=document.createElement('img')
+       img.alt=data.hits[item].heading+' · '+(++offset)
+       img.src='data:image/jpeg;base64,'+image
+       img.onclick=()=>img.classList.toggle('zoom')
+       note.before(img)
+      }
+      note.remove()
+     }catch(e){note.textContent=e.message+' · '+t('Повторить','Қайталау');note.onclick=()=>{note.remove();read()}}
+     finally{busy=false}
+    }
+    d.ontoggle=read
+   })
+   if(data.unresolved)hits.insertAdjacentHTML('beforeend','<p>'+t('Есть и другие совпадения. Границы этих параграфов ещё проверяются.','Басқа сәйкестіктер де бар. Бұл параграфтардың шекаралары әлі тексерілуде.')+'</p>')
   }catch(e){hits.textContent=e.message}
  }
  for(const btn of root.querySelectorAll('[data-topic]'))btn.onclick=()=>{
@@ -441,19 +473,19 @@ function bindReview(run){
   try{
    const q=await api('review',payload)
    if(token!==revision)return
-   const label=k=>safe(q.options[k]??'—')
+   const label=k=>rich(q.options[k]??'—',q.subject)
    const contentLang=questionLanguage(subject,run.lang)
    const blank=`<span lang="${run.lang}">${t('Нет ответа','Жауап жоқ')}</span>`
    const original=q.kind==='match'
-    ?q.rows.map((row,j)=>safe(row)+' → '+(q.previous[j]>=0?label(q.previous[j]):blank)).join('<br>')
+    ?q.rows.map((row,j)=>rich(row,q.subject)+' → '+(q.previous[j]>=0?label(q.previous[j]):blank)).join('<br>')
     :q.previous.map(label).join(' / ')||blank
    area.innerHTML=`<nav><button id="prevErr" ${pos?'':'disabled'} aria-label="${t('Назад','Артқа')}">←</button><b>${pos+1} / ${list.length}</b><button id="nextErr" ${pos+1<list.length?'':'disabled'} aria-label="${t('Дальше','Келесі')}">→</button></nav>
    ${jump}
    <small>${reviewLabel(list[pos])} · ${q.earned}/${q.max}</small>
-   <div lang="${contentLang}">${q.context?`<details><summary lang="${run.lang}">${t('Текст задания','Тапсырма мәтіні')}</summary><p>${safe(q.context)}</p></details>`:''}
-   <h4 tabindex="-1">${safe(q.text)}</h4>
+   <div lang="${contentLang}">${q.context?`<details><summary lang="${run.lang}">${t('Текст задания','Тапсырма мәтіні')}</summary><p>${rich(q.context,q.subject)}</p></details>`:''}
+   <h4 tabindex="-1">${rich(q.text,q.subject)}</h4>
    <p id="originalChoice" lang="${run.lang}">${t('В тесте выбрано','Сынақтағы жауабың')} · <span lang="${contentLang}">${original}</span></p>
-   ${(q.rows?.length?q.rows:['']).map((row,j)=>`<fieldset><legend lang="${row?contentLang:run.lang}">${safe(row)||t('Попробуй снова','Қайта орында')}</legend>${q.options.map((o,k)=>`<label><input type="${q.kind==='multi'?'checkbox':'radio'}" name="retry${j}" value="${k}"> ${label(k)}</label>`).join('')}</fieldset>`).join('')}</div>
+   ${(q.rows?.length?q.rows:['']).map((row,j)=>`<fieldset><legend lang="${row?contentLang:run.lang}">${rich(row,q.subject)||t('Попробуй снова','Қайта орында')}</legend>${q.options.map((o,k)=>`<label><input type="${q.kind==='multi'?'checkbox':'radio'}" name="retry${j}" value="${k}"> ${label(k)}</label>`).join('')}</fieldset>`).join('')}</div>
 
    <button id="retryCheck">${t('Проверить ещё раз','Қайта тексеру')}</button>
    ${q.ai?`<button id="askHint">✦ ${t('Подсказка ИИ','ЖИ кеңесі')}</button><button id="askWhy">${t('Объяснить с ИИ','ЖИ түсіндірмесі')}</button>`:''}
@@ -559,4 +591,26 @@ function bindReview(run){
  filter.onchange=()=>show(0)
  area.innerHTML=`<button id="openReview">${run.ai?t('Открыть разбор с ИИ','ЖИ талдауын ашу'):t('Разобрать задания','Тапсырмаларды талдау')} →</button>`
  area.querySelector('button').onclick=()=>show(0,true)
+}
+
+function rich(value,subject){
+ const text=String(value)
+ if(subject===4){
+  const formatted=text.replace(/(Python(?: 3)?\s*:)\s*(?=[a-zA-Z_]\w*\s*=)/,'$1\n').replace(/([?？])\s*(?=\w+\s*=)/,'$1\n')
+  const lines=formatted.split('\n')
+  const first=lines.findIndex(s=>/^\s*(?:[\w.]+\s*(?:=|\+=|\*=|-=)|(?:for|while|def|if|import|from|SELECT|print)\b|[\w.]+\()/.test(s))
+  if(first<0)return safe(text)
+  const code=lines.slice(first).map(line=>{
+   if(!line.includes(';')||/['"]/.test(line))return line
+   const indent=line.match(/^\s*/)[0]
+   return line.replace(/;\s*(?=\w)/g,'\n'+indent)
+  }).join('\n').replace(/\t/g,'    ').replace(/\)\?$/,')')
+  return safe(lines.slice(0,first).join('\n'))+'<code class="source">'+safe(code)+'</code>'
+ }
+ if(![1,3,6,8].includes(subject))return safe(text)
+ const atom=String.raw`(?:√?\([^()\n]{1,60}\)|√\d+|\d+(?:[.,]\d+)?[a-zA-Z]?|[a-zA-Zπ])(?:[²³⁴⁵⁶⁷⁸⁹])?`
+ const ratio=new RegExp('(?<![\\p{L}\\d/])('+atom+') *\\/ *('+atom+')(?![\\p{L}\\d/])','gu')
+ const chunks=safe(text).split(/(\^\([−-]?\d+\/\d+\))/g)
+ return chunks.map((chunk,index)=>index%2?'<sup>'+chunk.slice(2,-1).replace(ratio,frac)+'</sup>':chunk.replace(ratio,frac).replace(/\^\{?([−-]?\d+)\}?/g,'<sup>$1</sup>')).join('')
+ function frac(_,a,b){return '<math display="inline"><mfrac><mrow><mtext>'+a+'</mtext></mrow><mrow><mtext>'+b+'</mtext></mrow></mfrac></math>'}
 }
