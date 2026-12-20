@@ -475,12 +475,20 @@ function bindReview(run){
     area.querySelector('legend').append(' ',limit)
     updateLimit()
    }
+   const clearValidation=()=>{
+    area.querySelectorAll('input[aria-invalid="true"]').forEach(input=>{
+     input.removeAttribute('aria-invalid')
+     input.removeAttribute('aria-describedby')
+    })
+   }
    // A result belongs only to the selection that was checked.
    area.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+    clearValidation()
     feedback.textContent=''
     updateLimit()
    }))
    const ask=async mode=>{
+    clearValidation()
     if(mode)area.querySelector('.mentorActions').after(feedback)
     else el('retryCheck').after(feedback)
     const choice=Array.from(area.querySelectorAll('input:checked'),a=>Number(a.value))
@@ -491,7 +499,11 @@ function bindReview(run){
       :t('Выбери ответ для проверки.','Тексеру үшін жауап таңда.')
      const missing=[...area.querySelectorAll('fieldset')].find(row=>!row.querySelector('input:checked'))
      const target=missing?.querySelector('input')??area.querySelector('input:checked')
-     target?.focus()
+     if(target){
+      target.setAttribute('aria-invalid','true')
+      target.setAttribute('aria-describedby','feedback')
+      target.focus()
+     }
      return
     }
     const controls=area.querySelectorAll('input,#retryCheck,#askHint,#askWhy')
