@@ -216,9 +216,10 @@ try{
   assert.ok((await other.request.post(url+'/api/edit',{data:{name:'Test',profile,lang}})).ok())
   const inventory=await (await other.request.post(url+'/api/me',{data:{}})).json()
   for(const required of [0,102,103,104,105,106,107])assert(inventory.tests.includes(required))
-  if(profile<=5)assert(inventory.tests.includes(108))
+  if(profile<=8)assert(inventory.tests.includes(108))
   assert.equal(new Set(inventory.tests).size,inventory.tests.length)
   const expected=[0,2,1,...subjects].flatMap((subject,index)=>Array([20,10,10,40,40][index]).fill(subject))
+  const attemptIds=new Set()
   for(const variant of inventory.tests){
    const start=async()=> (await other.request.post(url+'/api/begin',{data:{variant}})).json()
    const exam=await start()
@@ -227,6 +228,15 @@ try{
    assert(exam.end>exam.now&&exam.end-exam.now<=240*60*1000)
    if(variant===108)assert.equal(exam.end-exam.now,240*60*1000)
    assert.deepEqual(exam.items.map(q=>q.subject),expected)
+   assert(!attemptIds.has(exam.id))
+   attemptIds.add(exam.id)
+   for(const [i,item] of exam.items.entries()){
+    const slot=i%40
+    const kind=i<40||slot<30?"single":slot<35?"match":"multi"
+    assert.equal(item.kind,kind)
+    assert.equal(item.options.length,kind==="multi"?6:4)
+    if(kind==="match")assert.equal(item.rows.length,2)
+   }
    assert(exam.items.every(q=>Object.keys(q).every(field=>['text','options','kind','context','rows','subject'].includes(field))))
    assert.ok(exam.id)
    if(variant===102||variant===108){
