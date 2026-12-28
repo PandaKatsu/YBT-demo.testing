@@ -5,7 +5,7 @@ try{
  const p=await b.newPage({viewport:{width:375,height:800}})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);p.on('dialog',d=>d.accept())
- const url='http://localhost:3001'
+ const url=process.env.YBT_TEST_URL || 'http://localhost:3001'
  await p.goto(url)
  await p.click('#link')
  const login='user'+Date.now()
