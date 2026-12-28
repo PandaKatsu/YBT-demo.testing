@@ -12,7 +12,7 @@ await p.route('**/api/**',async r=>{
  delete headers['set-cookie']
  await r.fulfill({status:result.status(),body:await result.body(),headers})
 })
-await p.goto('http://localhost:3001/')
+await p.goto(process.env.YBT_TEST_URL || 'http://localhost:3001/')
 await p.waitForSelector('#about')
 for(const anchor of ['about','guide']){
  await p.click('#'+anchor+'Nav')
